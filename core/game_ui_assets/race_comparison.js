@@ -23,6 +23,23 @@
     return (direction === 'desc' ? -1 : 1) * order;
   }
 
+
+  // Sort displayed tiers, not the model's unique per-horse ranking.
+  // Within each tier the saved pure-ability rank is always ascending.
+  const tierOrder = grade => ({S: 0, A: 1, B: 2, C: 3, D: 4})[grade] ?? null;
+  const validRank = rank => Number.isInteger(rank) && rank > 0 ? rank : null;
+  function compareHorses(a, b, key, type = 'text', direction = 'asc') {
+    const av = a.values || {}, bv = b.values || {};
+    const no = horse => validRank(Number(horse.values?.no ?? horse.no));
+    if (key === 'research_sabcd') {
+      return compareValues(tierOrder(av.research_sabcd), tierOrder(bv.research_sabcd), 'number', direction)
+        || compareValues(validRank(av.ability_rank), validRank(bv.ability_rank), 'rank', 'asc')
+        || compareValues(no(a), no(b), 'number', 'asc');
+    }
+    return compareValues(av[key], bv[key], type, direction)
+      || compareValues(no(a), no(b), 'number', 'asc');
+  }
+
   function cleanFilter(raw, spec) {
     if (!raw || typeof raw !== 'object' || !spec) return null;
     const result = {presence: ['known', 'missing'].includes(raw.presence) ? raw.presence : 'all'};
@@ -64,7 +81,7 @@
 
   // The pure comparison/filter rules can also be checked without a browser.
   if (typeof module !== 'undefined' && module.exports)
-    module.exports = {compareValues, cleanFilter, matchesFilter, missing};
+    module.exports = {compareValues, compareHorses, cleanFilter, matchesFilter, missing};
   if (typeof document === 'undefined') return;
   const data = JSON.parse(document.getElementById('race-data').textContent);
   if (data.experience !== 'race-comparison' || !Array.isArray(data.columns)) return;
@@ -158,6 +175,8 @@
     const rows = [...body.querySelectorAll('tr[data-horse]')];
     rows.sort((a, b) => {
       const ah = horses.get(a.dataset.horse), bh = horses.get(b.dataset.horse);
+      if (state.sort === 'research_sabcd')
+        return compareHorses(ah, bh, state.sort, spec.type, state.direction);
       return compareValues(fieldValue(ah, state.sort), fieldValue(bh, state.sort), spec.type, state.direction)
         || compareValues(fieldValue(ah, 'no'), fieldValue(bh, 'no'), 'number', 'asc');
     });
