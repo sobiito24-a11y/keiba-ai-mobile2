@@ -107,3 +107,29 @@ assert.deepEqual(rules.cleanFilter({presence:'missing',min:'Infinity'},spec),{pr
 assert.equal(rules.cleanFilter({choice:'X'},{key:'training',type:'grade'}),null);
 assert.equal(rules.cleanFilter({choice:'AI'},{key:'user',type:'boolean'}),null);
 """)
+
+
+def test_displayed_sabcd_tier_not_unique_model_rank_controls_sort():
+    node_check("""
+const horses=[
+ {no:'16',values:{research_sabcd:'A',research_sabcd_sort:1,ability_rank:1}},
+ {no:'8',values:{research_sabcd:'C',research_sabcd_sort:2,ability_rank:6}},
+ {no:'9',values:{research_sabcd:'C',research_sabcd_sort:3,ability_rank:7}},
+ {no:'14',values:{research_sabcd:'C',research_sabcd_sort:4,ability_rank:2}},
+ {no:'11',values:{research_sabcd:'C',research_sabcd_sort:5,ability_rank:10}},
+ {no:'2',values:{research_sabcd:'C',research_sabcd_sort:6,ability_rank:11}},
+ {no:'12',values:{research_sabcd:'C',research_sabcd_sort:7,ability_rank:13}},
+ {no:'3',values:{research_sabcd:'C',ability_rank:null}},
+ {no:'1',values:{research_sabcd:'C',ability_rank:0}},
+ {no:'5',values:{research_sabcd:'S',ability_rank:15}},
+ {no:'7',values:{research_sabcd:'D',ability_rank:3}},
+ {no:'6',values:{research_sabcd:'B',ability_rank:12}},
+ {no:'4',values:{research_sabcd:null,ability_rank:4}},
+ {no:'10',values:{research_sabcd:'C',ability_rank:6}}
+];
+const before=JSON.stringify(horses);
+const order=direction=>horses.slice().sort((a,b)=>rules.compareHorses(a,b,'research_sabcd','grade',direction)).map(h=>h.no);
+assert.deepEqual(order('asc'),['5','16','6','14','8','10','9','11','2','12','1','3','7','4']);
+assert.deepEqual(order('desc'),['7','14','8','10','9','11','2','12','1','3','6','16','5','4']);
+assert.equal(JSON.stringify(horses),before);
+""")
