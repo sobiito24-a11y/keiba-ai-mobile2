@@ -66,6 +66,9 @@ def _options(schema, first=None):
 
 
 def lineup_html(view):
+    # Final presentation boundary: preserve the last full-field overlay.
+    from .race_condition_index_display import restore_display_indices
+    view = restore_display_indices(view)
     schema, cells = columns(view), records(view)
     shown_schema = [spec for spec in schema if not spec.get('table_hidden')]
     widths = dict(user=42, frame=36, no=44, name=190, jockey=85, score=120, nar_form_rank=115, research_sabcd=86, frozen_review=128, career_course=142,
@@ -137,6 +140,8 @@ def _accordion(panel_id, title, description, body):
 
 def document(view, race_key='', paper_decision=None, portable=None):
     from .game_race_ui import ASSETS, comparison_data, comparison_html, nar_watch_html, paper_html, odds_status
+    from .race_condition_index_display import restore_display_indices
+    view = restore_display_indices(view)
     context = view[0].get('race_context', {}) if view else {}
     schema, cells = columns(view), records(view)
     horses = []
