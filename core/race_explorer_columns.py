@@ -8,6 +8,7 @@ from collections.abc import Mapping
 from math import isfinite
 
 from .final_candidate_selection import formal_score
+from .race_condition_index_display import condition_cell, display_facts
 from .race_explorer_common import material_text
 
 
@@ -105,7 +106,7 @@ def columns(view):
         result.append(_spec("nar_form_reason", "前走参考根拠", "text", table_hidden=True))
         result.append(_spec("nar_form_flag", "前走再確認材料", "text", table_hidden=True))
     for key, label in (("star", "同場同距離指数"), ("away", "別場同距離指数")):
-        if any(_number(_mapping(_mapping(horse).get(key)).get("value")) is not None for horse in view or ()):
+        if any(_number(condition_cell(_mapping(horse), key).get("value")) is not None for horse in view or ()):
             result.extend((_spec(key, label, "number", rank_key=key + "_rank"),
                            _spec(key + "_rank", label + "順位", "rank", table_hidden=True)))
     result.extend([
@@ -181,7 +182,7 @@ def records(view):
     for raw in view or ():
         horse = _mapping(raw)
         no = str(horse.get("no", ""))
-        facts = _mapping(horse.get("explorer_facts"))
+        facts = display_facts(horse)
         metrics = _mapping(facts.get("metrics")) or _mapping(horse.get("final_metrics"))
         sort = _mapping(horse.get("sort_values"))
         prices = _number(sort.get("odds") if "odds" in sort else horse.get("odds"))
@@ -193,8 +194,8 @@ def records(view):
         ability, ability_rank = _metric(horse, metrics, "ability")
         distance, distance_rank = _metric(horse, metrics, "distance")
         course, course_rank = _metric(horse, metrics, "course")
-        star, star_rank = _metric(horse, {}, "star")
-        away, away_rank = _metric(horse, {}, "away")
+        star, star_rank = _metric(horse, {"star": condition_cell(horse, "star")}, "star")
+        away, away_rank = _metric(horse, {"away": condition_cell(horse, "away")}, "away")
         condition = _record_text(facts)
         plus, caution = _material(facts.get("plus")), _material(facts.get("caution"))
         materials = " / ".join(label + text for label, text in (
@@ -237,7 +238,7 @@ def records(view):
             course=course, course_rank=course_rank,
             star=star, star_rank=star_rank, away=away, away_rank=away_rank,
             reference_score=_reference_score(horse),
-            average=_number(metrics.get("average")), maximum=_number(metrics.get("maximum")),
+            average=_number(metrics.get("average")), maximum=_number(_mapping(horse.get("condition_index_display")).get("maximum", metrics.get("maximum"))),
             style=_text(metrics.get("style", horse.get("style"))),
             corner=_integer(metrics.get("corner", horse.get("corner"))),
             rest_days=_integer(facts.get("rest_days"), minimum=0), training=grade,

@@ -151,7 +151,8 @@ def build_view(rows, records, source_rows=(), mode='jra', race_info=None, materi
         h['final_metrics']=candidate_metrics(h,evidence_sources[h['no']])
         h['explorer_facts']=explorer_facts(h,sources.get(h['no'],{}),race_info or {})
         h['race_context']=dict(race_info or {})
-    return focus_annotate(out)
+    from .race_condition_index_display import restore_display_indices
+    return restore_display_indices(focus_annotate(out))
 
 
 def mark_html(mark):
