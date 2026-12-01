@@ -237,7 +237,7 @@ def test_dashboard_sabcd_and_second_look_are_in_mobile_main_detail_only(mode):
     assert [row.select_one('.col-research_sabcd .independent-sabcd').text.strip()
             for row in doc.select('#lineup-workspace tr[data-horse]')] == list('SABCCDDD')
     assert [row.select_one('.independent-ai-points').text for row in doc.select('#lineup-workspace tr[data-horse]')] == ['72.0', '54.0', '35.0', '21.0', '18.0', '11.0', '8.0', '2.0']
-    assert [row.select_one('.independent-ai-position').text for row in doc.select('#lineup-workspace tr[data-horse]')] == [f'{i}位' for i in range(1, 9)]
+    assert [row.select_one('.independent-ai-position').text for row in doc.select('#lineup-workspace tr[data-horse]')] == [f'({i}位)' for i in range(1, 9)]
     assert not doc.select('#lineup-workspace [data-second-look]')
     payload = json.loads(doc.select_one('#race-data').string)
     detail_c = BeautifulSoup(payload['cards'][3], 'html.parser')
@@ -394,6 +394,10 @@ def test_verified_independent_ai_points_and_rank_use_same_cell():
     before = deepcopy(view)
     doc = BeautifulSoup(lineup_html(view), "html.parser")
     assert [x.text for x in doc.select(".independent-ai-points")] == ["48.6", "42.3", "31.2"]
-    assert [x.text for x in doc.select(".independent-ai-position")] == ["1位", "2位", "3位"]
+    assert [x.text for x in doc.select(".independent-ai-position")] == ["(1位)", "(2位)", "(3位)"]
     assert doc.select_one('#lineup-sort option[value="research_sabcd"]').text == "SABCD順"
+    for cell, score_rank in zip(doc.select(".independent-ai-evaluation"), ["48.6(1位)", "42.3(2位)", "31.2(3位)"]):
+        assert cell.select_one(".independent-ai-grade-row").text == "B"
+        assert cell.select_one(".independent-ai-score-row").text == score_rank
+        assert [child.get("class", [None])[0] for child in cell.find_all(recursive=False)] == ["independent-ai-grade-row", "independent-ai-score-row"]
     assert view == before
