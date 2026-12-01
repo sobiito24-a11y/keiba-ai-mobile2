@@ -73,7 +73,7 @@ def columns(view):
         _spec("frame", "枠番", "number"), _spec("no", "馬番", "number"),
         _spec("name", "馬名・性齢", "text"), _spec("age", "性齢", "text", table_hidden=True),
         _spec("jockey", "騎手", "text"), _spec("odds", "単勝", "number"),
-        _spec("popularity", "人気", "rank"),
+        _spec("popularity", "人気", "rank", table_hidden=True),
         _spec("research_sabcd", "統合SABCD", "grade", options=["S", "A", "B", "C", "D"]),
         _spec("ability", "純能力指数", "number", rank_key="ability_rank"),
         _spec("ability_rank", "純能力順位", "rank", table_hidden=True),
@@ -92,7 +92,7 @@ def columns(view):
     # re-derived from odds, post-race data, formal marks or model B.
     result.extend((
         _spec("unified_sabcd_rank", "統合研究順位（比較用）", "rank", table_hidden=True),
-        _spec("independent_ai_rank", "独立AI順（試験）", "rank", table_hidden=True),
+        _spec("independent_ai_rank", "独立AI順", "rank", table_hidden=True),
         _spec("independent_ai_sabcd_score", "独立AI3着内参考値（未校正）", "number", table_hidden=True),
     ))
     if jra:
