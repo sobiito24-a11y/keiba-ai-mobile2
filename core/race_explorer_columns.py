@@ -74,7 +74,7 @@ def columns(view):
         _spec("name", "馬名・性齢", "text"), _spec("age", "性齢", "text", table_hidden=True),
         _spec("jockey", "騎手", "text"), _spec("odds", "単勝", "number"),
         _spec("popularity", "人気", "rank", table_hidden=True),
-        _spec("research_sabcd", "独立AI評価", "grade", options=["S", "A", "B", "C", "D"]),
+        _spec("research_sabcd", "独立AI/ランク", "grade", options=["S", "A", "B", "C", "D"]),
         _spec("ability", "純能力指数", "number", rank_key="ability_rank"),
         _spec("ability_rank", "純能力順位", "rank", table_hidden=True),
         _spec("distance", "距離指数", "number", rank_key="distance_rank"),
