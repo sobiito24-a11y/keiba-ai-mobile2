@@ -186,7 +186,7 @@ def _material_html(item):
 def detail_html(horse):
     """Render the one shared detail body for pickup and all-runner navigation."""
     from .race_explorer_second_look import second_look_html, input_quality_html
-    from .race_explorer_trial_audit import horse_html as trial_horse_html
+    from .race_explorer_trial_audit import horse_html as trial_horse_html, independent_reason_html
     facts = _facts(horse)
     metrics = _metrics(horse, facts)
     cells = records([horse], detail=True)[str(horse.get("no", ""))]
@@ -291,6 +291,7 @@ def detail_html(horse):
     return (
         '<section class="explorer-detail"><header class="detail-header">' + number_badge(horse) +
         '<div><h3>' + value(horse.get("name")) + '</h3><p>馬別詳細</p></div></header>' +
+        independent_reason_html(horse, cells) +
         second_look_html(horse) +
         grade_html +
         _definition_list(basic, "detail-basic") +
@@ -321,9 +322,9 @@ def detail_html(horse):
         '<p class="detail-comment-original">' + original + '</p></section>' +
         '<section class="detail-interpretation"><h4>AIによる解釈・考察</h4>' +
         _material_html(facts.get("interpretation")) + '</section>' +
-        '<div class="detail-materials"><section class="detail-plus"><h4>プラス材料</h4>' +
+        '<details class="detail-legacy-materials"><summary>従来のプラス・注意材料（独立AIの寄与ではありません）</summary><div class="detail-materials"><section class="detail-plus"><h4>プラス材料</h4>' +
         _material_html(facts.get("plus", metrics.get("plus"))) + '</section>' +
         '<section class="detail-caution"><h4>注意材料</h4>' +
-        _material_html(facts.get("caution", metrics.get("caution"))) + '</section></div>' +
+        _material_html(facts.get("caution", metrics.get("caution"))) + '</section></div></details>' +
         '<p class="detail-note">材料は比較のための情報で、購入判断を自動確定するものではありません。</p>'
         '</section>')
