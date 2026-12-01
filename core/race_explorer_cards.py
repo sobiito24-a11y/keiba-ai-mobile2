@@ -286,11 +286,11 @@ def detail_html(horse):
         '<section class="explorer-detail"><header class="detail-header">' + number_badge(horse) +
         '<div><h3>' + value(horse.get("name")) + '</h3><p>馬別詳細</p></div></header>' +
         second_look_html(horse) +
-        trial_horse_html(horse) +
         grade_html +
         _definition_list(basic, "detail-basic") +
         form_html +
         input_quality_html(horse) +
+        trial_horse_html(horse) +
         ('<section class="detail-frozen-review"><h4>検証用チェック（2026/11/08条件固定）</h4>'
          '<p><b>' + value(cells.get("frozen_review")) + '</b></p>'
          '<p>' + value(cells.get("frozen_review_reason")) + '</p>'
