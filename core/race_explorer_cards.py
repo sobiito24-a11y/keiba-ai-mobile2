@@ -189,7 +189,7 @@ def detail_html(horse):
     from .race_explorer_trial_audit import horse_html as trial_horse_html
     facts = _facts(horse)
     metrics = _metrics(horse, facts)
-    cells = records([horse])[str(horse.get("no", ""))]
+    cells = records([horse], detail=True)[str(horse.get("no", ""))]
     basic = [
         ("性齢", horse.get("age")),
         ("今回騎手", facts.get("current_jockey")),
@@ -203,16 +203,22 @@ def detail_html(horse):
     if horse.get("mode") == "jra":
         basic.append(("調教評価", facts.get("training")))
     grade = cells.get("research_sabcd")
+    previous = horse.get("unified_sabcd_previous") or {}
+    if not isinstance(previous, dict):
+        previous = {}
+    if not horse.get("independent_ai_sabcd"):
+        previous = horse.get("unified_sabcd") or {}
+    previous = previous if isinstance(previous, dict) else {}
+    ai_score = cells.get("independent_ai_sabcd_score")
+    ai_rank = cells.get("independent_ai_rank")
     grade_html = (
-        '<section class="detail-model-grade"><h4>統合SABCD（発走前独立AI）</h4>'
-        '<p>表示ランク：<b>' + value(grade) +
-        '</b>｜独立AI内の順位：' +
-        (value(cells.get("unified_sabcd_rank")) + '位' if cells.get("unified_sabcd_rank") is not None else '未取得') +
-        '｜3着以内参考値（未校正）：' +
-        (f'{cells["independent_ai_sabcd_score"]:.3f}' if cells.get("independent_ai_sabcd_score") is not None else '未取得') +
-        '</p><p class="detail-note">Dashboardと同じ保存済みの発走前独立AIによる分類。'
-        '参考値は校正済みの馬券内確率ではありません。正式Top5・印・買い目は不変。</p></section>'
-        if grade in ("S", "A", "B", "C", "D") else '')
+        '<section class="detail-model-grade"><h4>独立AI評価（発走前）</h4>'
+        '<p>表示ランク：<b>' + value(grade) + '</b>｜独立AI順位：' +
+        (value(ai_rank) + '位' if ai_rank is not None else '未取得') +
+        '｜独立AI点（未校正）：' +
+        (f'{ai_score*100:.1f}' if ai_score is not None else '未取得') +
+        '</p><p>旧統合SABCD（比較用）：' + value(previous.get("grade")) +
+        '</p><p class="detail-note">今回条件での3着内参考モデル値×100。実測確率ではありません。正式Top5・印・買い目は不変。</p></section>')
     form_html = ""
     if horse.get("mode") == "nar":
         rank = cells.get("nar_form_rank")
