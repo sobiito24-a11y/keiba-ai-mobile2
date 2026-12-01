@@ -232,10 +232,12 @@ def test_dashboard_sabcd_and_second_look_are_in_mobile_main_detail_only(mode):
              h.get('candidate_formal_score')) for h in view] == official
     doc = BeautifulSoup(document(view, info['race_id']), 'html.parser')
     headers = [t.text for t in doc.select('#lineup-workspace th .column-label')]
-    assert headers.count('統合SABCD') == 1
-    assert headers.index('統合SABCD') + 1 == headers.index('純能力指数')
-    assert [row.select_one('.col-research_sabcd').text.strip()
+    assert headers.count('独立AI評価') == 1
+    assert headers.index('独立AI評価') + 1 == headers.index('純能力指数')
+    assert [row.select_one('.col-research_sabcd .independent-sabcd').text.strip()
             for row in doc.select('#lineup-workspace tr[data-horse]')] == list('SABCCDDD')
+    assert [row.select_one('.independent-ai-points').text for row in doc.select('#lineup-workspace tr[data-horse]')] == ['72.0', '54.0', '35.0', '21.0', '18.0', '11.0', '8.0', '2.0']
+    assert [row.select_one('.independent-ai-position').text for row in doc.select('#lineup-workspace tr[data-horse]')] == [f'{i}位' for i in range(1, 9)]
     assert not doc.select('#lineup-workspace [data-second-look]')
     payload = json.loads(doc.select_one('#race-data').string)
     detail_c = BeautifulSoup(payload['cards'][3], 'html.parser')
@@ -265,7 +267,7 @@ def test_unverified_independent_ai_never_manufactures_mobile_grade():
     annotate_view(view, source, race_id=info['race_id'])
     assert view == before
     doc = BeautifulSoup(document(view, info['race_id']), 'html.parser')
-    assert all(t.text.strip() == '判定不可'
+    assert all(t.text.strip() == '未取得'
                for t in doc.select('tr[data-horse] .col-research_sabcd'))
 
 
@@ -379,3 +381,19 @@ def test_actual_archive_wind_regression_restores_latest_star():
     assert "103" in html.select_one(".col-maximum[data-label]").text
     assert "★" in html.select_one(".col-run_latest[data-label]").text
     assert horse == before
+
+
+def test_verified_independent_ai_points_and_rank_use_same_cell():
+    _, _, info, view = field("jra", 3)
+    for i, horse in enumerate(view, 1):
+        score = (.486, .423, .312)[i-1]
+        horse["unified_sabcd"] = dict(grade="B", rank=i, retro=False)
+        horse["independent_ai_sabcd"] = dict(grade="B", rank=i, score=score,
+            source_model_id="independent_ai_v3_20261012_beta1",
+            version="independent-ai-sabcd-shadow-20261120-v1")
+    before = deepcopy(view)
+    doc = BeautifulSoup(lineup_html(view), "html.parser")
+    assert [x.text for x in doc.select(".independent-ai-points")] == ["48.6", "42.3", "31.2"]
+    assert [x.text for x in doc.select(".independent-ai-position")] == ["1位", "2位", "3位"]
+    assert doc.select_one('#lineup-sort option[value="research_sabcd"]').text == "SABCD順"
+    assert view == before

@@ -74,7 +74,7 @@ def columns(view):
         _spec("name", "馬名・性齢", "text"), _spec("age", "性齢", "text", table_hidden=True),
         _spec("jockey", "騎手", "text"), _spec("odds", "単勝", "number"),
         _spec("popularity", "人気", "rank", table_hidden=True),
-        _spec("research_sabcd", "統合SABCD", "grade", options=["S", "A", "B", "C", "D"]),
+        _spec("research_sabcd", "独立AI評価", "grade", options=["S", "A", "B", "C", "D"]),
         _spec("ability", "純能力指数", "number", rank_key="ability_rank"),
         _spec("ability_rank", "純能力順位", "rank", table_hidden=True),
         _spec("distance", "距離指数", "number", rank_key="distance_rank"),
@@ -172,7 +172,23 @@ def _record_text(facts):
             if isinstance(item, Mapping) and isinstance(item.get("key"), str)} if isinstance(raw, (list, tuple)) else {}
 
 
-def records(view):
+def _verified_independent(independent, unified, *, maximum=None):
+    """Return only the saved, matched independent projection; never legacy values."""
+    rank = _integer(independent.get("rank"), maximum=maximum)
+    score = _number(independent.get("score"))
+    grade = independent.get("grade")
+    if (independent.get("source_model_id") != "independent_ai_v3_20261012_beta1"
+            or independent.get("version") != "independent-ai-sabcd-shadow-20261120-v1"
+            or grade not in ("S", "A", "B", "C", "D")
+            or grade != unified.get("grade") or rank is None
+            or rank != _integer(unified.get("rank"))
+            or unified.get("retro") is not False
+            or score is None or not 0 <= score <= 1):
+        return None, None, None
+    return grade, rank, score
+
+
+def records(view, *, detail=False):
     """Return horse-number keyed JSON scalar cells without changing the view.
 
     ``user`` is deliberately false for every row.  The browser replaces that
@@ -206,27 +222,18 @@ def records(view):
         current_weight = _number(facts.get("current_weight"))
         independent = _mapping(horse.get("independent_ai_sabcd"))
         unified = _mapping(horse.get("unified_sabcd"))
-        # Only Dashboard-verified display grades are exposed.
-        display_grade = (independent.get("grade")
-                         if unified.get("grade") == independent.get("grade")
-                         and independent.get("source_model_id") ==
-                         "independent_ai_v3_20261012_beta1" else None)
+        display_grade, ai_rank, ai_score = _verified_independent(
+            independent, unified, maximum=None if detail else len(view))
         item = dict(
             user=False, frame=_integer(horse.get("frame"), maximum=8),
             no=_integer(horse.get("no")), name=_text(horse.get("name")),
             age=_text(horse.get("age")),
             jockey=_text(facts.get("current_jockey", horse.get("jockey"))),
             odds=odds, popularity=popularity, score=score, rank=rank,
-            research_sabcd=display_grade if display_grade in ("S", "A", "B", "C", "D") else None,
+            research_sabcd=display_grade,
             unified_sabcd_rank=_integer(unified.get("rank")) if display_grade else None,
-            independent_ai_rank=(_integer(independent.get("rank"), maximum=len(view))
-                                 if independent.get("source_model_id") == "independent_ai_v3_20261012_beta1"
-                                 and independent.get("version") == "independent-ai-sabcd-shadow-20261120-v1"
-                                 and independent.get("grade") in ("S", "A", "B", "C", "D")
-                                 and independent.get("grade") == unified.get("grade")
-                                 and independent.get("rank") == unified.get("rank")
-                                 and unified.get("retro") is False else None),
-            independent_ai_sabcd_score=_number(independent.get("score")) if display_grade else None,
+            independent_ai_rank=ai_rank,
+            independent_ai_sabcd_score=ai_score,
             ability=ability, ability_rank=ability_rank,
             nar_form_rank=_integer(horse.get("nar_form_ref_rank")) if horse.get("mode") == "nar" else None,
             nar_form_reason=_text(horse.get("nar_form_ref_reason")) if horse.get("mode") == "nar" else None,

@@ -24,10 +24,15 @@ def _cell(horse, cells, key):
     if key in ('average', 'maximum', 'reference_score'):
         return comparison_index_html(item, ranked=False)
     if key == 'research_sabcd':
-        return ('<span class="independent-sabcd independent-sabcd-'+plain(item)+'"'
-                ' title="保存済み発走前の独立AI（未校正）">'+value(item)+'</span>'
-                if item in ('S','A','B','C','D') else
-                '<span class="missing-cell">判定不可</span>')
+        score = cells.get('independent_ai_sabcd_score')
+        rank = cells.get('independent_ai_rank')
+        if item not in ('S', 'A', 'B', 'C', 'D') or score is None or rank is None:
+            return '<span class="missing-cell">未取得</span>'
+        return ('<span class="comparison-metric independent-ai-evaluation"'
+                ' title="今回の3着以内参考モデル値×100（未校正、確率ではありません）">'
+                '<span class="independent-ai-grade-points"><span class="independent-sabcd independent-sabcd-'+plain(item)+'">'+value(item)+'</span> '
+                '<b class="metric-number independent-ai-points">'+f'{score*100:.1f}'+'</b></span>'
+                '<small class="metric-rank independent-ai-position">'+str(rank)+'位</small></span>')
     if key == 'nar_form_rank':
         return '<b class="metric-number">'+value(item)+'位</b>' if item is not None else '<span class="missing-cell">未取得</span>'
     if key == 'corner':
@@ -65,7 +70,7 @@ def _options(schema, first=None):
     # remain sortable through their headers, and filters remain unchanged.
     priority = (first, 'independent_ai_rank', 'ability_rank', 'research_sabcd') if first else ()
     ordered = [spec for key in priority for spec in schema if spec['key'] == key] if first else schema
-    return ''.join('<option value="'+plain(spec['key'])+'">'+plain(spec['label'])+'</option>' for spec in ordered)
+    return ''.join('<option value="'+plain(spec['key'])+'">'+plain('SABCD順' if first and spec['key'] == 'research_sabcd' else spec['label'])+'</option>' for spec in ordered)
 
 
 def lineup_html(view):
@@ -74,12 +79,12 @@ def lineup_html(view):
     view = restore_display_indices(view)
     schema, cells = columns(view), records(view)
     shown_schema = [spec for spec in schema if not spec.get('table_hidden')]
-    widths = dict(user=42, frame=36, no=44, name=190, jockey=85, score=120, nar_form_rank=115, research_sabcd=86, frozen_review=128, career_course=142,
+    widths = dict(user=42, frame=36, no=44, name=190, jockey=85, score=120, nar_form_rank=115, research_sabcd=108, frozen_review=128, career_course=142,
                   rank=70, popularity=70, style=70, corner=70, training=60,
                   run_old=134, run_middle=134, run_latest=134, jockey_change=160,
                   record_venue=190, record_distance=190, record_venue_distance=190, materials=220)
     mobile_widths = dict(user=34, frame=28, no=34, name=118, jockey=68,
-                         score=100, reference_score=110, nar_form_rank=93, research_sabcd=74, frozen_review=104, career_course=112, popularity=56, style=56,
+                         score=100, reference_score=110, nar_form_rank=93, research_sabcd=92, frozen_review=104, career_course=112, popularity=56, style=56,
                          corner=62, training=48, run_old=108, run_middle=108,
                          run_latest=108, jockey_change=128, record_venue=156,
                          record_distance=156, record_venue_distance=156, materials=176)
@@ -109,13 +114,9 @@ def lineup_html(view):
     nar_help = ('<p class="help">NAR前走参考順位は過去走・4角による研究用の全頭参考順位。'
                 '純能力・購入判断は変更しません。回収率改善は未検証です。</p>'
                 if view and view[0].get("mode") == "nar" else '')
-    independent_help = ('<p class="help">統合SABCDはDashboardと同じ保存済み発走前の独立AIを使用。'
-                        'S:0.70以上、A:0.50以上、B:0.30以上、C:0.15以上、その他D。'
-                        '参考値は未校正で、購入推奨ではありません。正式順位・純能力・印・買い目は不変。'
-                        '馬名を押すと前走好走や欠損の根拠を確認できます。</p>'
-                        if any(h.get('independent_ai_sabcd') for h in view) else
-                        '<p class="help">統合SABCD：検証済み発走前の独立AI入力がないため判定不可。'
-                        '他のランクを推測で代用しません。</p>')
+    independent_help = ('<p class="help">独立AI評価は今回の出走メンバー・条件での3着以内参考モデル値を100倍して点数表示。'
+                        'S:70以上、A:50以上、B:30以上、C:15以上、その他D。順位・ランクは保存値のまま、点数のみ小数第1位に丸めます。'
+                        '未校正で実測確率ではありません。未取得は旧評価で代用しません。正式順位・純能力・印・買い目は不変。</p>')
     return ('<section class="lineup-workspace" id="lineup-workspace"><div class="explorer-section-heading"><div><span class="eyebrow">COMPARE ALL RUNNERS</span><h2>全頭予想・比較一覧</h2></div><span class="count">全'+str(len(view))+'頭</span></div>'
             '<p class="help">自分の✓は何頭でも選べます。予測・保存・買い目には反映しません。列見出しで並び替え、馬名から詳細を開けます。</p>'
             +nar_help+independent_help+
