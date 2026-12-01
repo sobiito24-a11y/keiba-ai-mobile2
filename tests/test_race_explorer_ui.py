@@ -77,6 +77,8 @@ def test_normal_layout_full_field_manual_checks_and_source_nonmutation(mode, cou
     keys=[spec['key'] for spec in specs]
     table_keys=[spec['key'] for spec in specs if not spec.get('table_hidden')]
     assert [header['data-column'] for header in lineup.select('th')]==table_keys
+    assert not lineup.select('th.col-popularity, td.col-popularity')
+    assert lineup.select_one('#lineup-sort option[value="independent_ai_rank"]').text == '独立AI順'
     assert [button['data-column-sort'] for button in lineup.select('[data-column-sort]')]==table_keys
     assert [button['data-column-filter'] for button in lineup.select('[data-column-filter]')]==table_keys
     assert [option['value'] for option in lineup.select('#filter-column option')]==keys
