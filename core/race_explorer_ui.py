@@ -141,6 +141,7 @@ def _accordion(panel_id, title, description, body):
 def document(view, race_key='', paper_decision=None, portable=None):
     from .game_race_ui import ASSETS, comparison_data, comparison_html, nar_watch_html, paper_html, odds_status
     from .race_condition_index_display import restore_display_indices
+    from .race_explorer_trial_audit import race_html as trial_race_html
     view = restore_display_indices(view)
     context = view[0].get('race_context', {}) if view else {}
     schema, cells = columns(view), records(view)
@@ -159,6 +160,7 @@ def document(view, race_key='', paper_decision=None, portable=None):
             +_accordion('race-pickup', 'レースピックアップ', '既存候補の状態・特徴を必要なときに確認できます。', pickup_html(view))
             +_accordion('race-development', 'レース展開予想', '保存されたペース・脚質・4角想定を確認できます。', development_html(view, context).replace('レース展開予測', 'レース展開予想'))
             +_accordion('race-ability', '純能力の見える化', '全出走馬の指数を共通の尺度で比較できます。', ability_html(view))
+            +_accordion('race-trial-audit', '試験表示：展開注意・能力拮抗度', '指数差と保存済みペースを確認します。', trial_race_html(view, context))
             +odds_status(view)+lineup_html(view)
             +'<details class="detail-analysis" id="detail-analysis" data-persist-panel><summary>詳細分析・研究機能 <span>独立指標10項目</span></summary>'+comparison_html(view, view[0].get('mode', 'jra') if view else 'jra')+'</details>'
             +'<details class="advanced-research" id="saved-research" data-persist-panel><summary>買い目・保存済み研究情報</summary>'+nar_watch_html(view, portable)+paper_html(view, race_key, paper_decision)+'</details>'

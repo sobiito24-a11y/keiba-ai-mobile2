@@ -186,6 +186,7 @@ def _material_html(item):
 def detail_html(horse):
     """Render the one shared detail body for pickup and all-runner navigation."""
     from .race_explorer_second_look import second_look_html, input_quality_html
+    from .race_explorer_trial_audit import horse_html as trial_horse_html
     facts = _facts(horse)
     metrics = _metrics(horse, facts)
     cells = records([horse])[str(horse.get("no", ""))]
@@ -285,6 +286,7 @@ def detail_html(horse):
         '<section class="explorer-detail"><header class="detail-header">' + number_badge(horse) +
         '<div><h3>' + value(horse.get("name")) + '</h3><p>馬別詳細</p></div></header>' +
         second_look_html(horse) +
+        trial_horse_html(horse) +
         grade_html +
         _definition_list(basic, "detail-basic") +
         form_html +
