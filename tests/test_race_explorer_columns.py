@@ -178,3 +178,26 @@ def test_removed_final_and_reference_scores_are_not_available_as_columns():
     assert "参考スコア（正式評価外）" not in labels
     assert "純能力指数" in labels and "コース指数" in labels
     assert records([h])["7"]["reference_score"]==91.9  # audit data preserved
+
+
+@pytest.mark.parametrize("mode", ["jra", "nar"])
+def test_independent_ai_rank_is_separate_and_never_falls_back(mode):
+    a, b = horse(no="1", mode=mode), horse(no="2", mode=mode)
+    a["independent_ai_sabcd"] = dict(grade="B", rank=2, score=0.4,
+        source_model_id="independent_ai_v3_20261012_beta1",
+        version="independent-ai-sabcd-shadow-20261120-v1")
+    a["unified_sabcd"] = dict(grade="B", rank=2, retro=False)
+    b["unified_sabcd"] = dict(grade="A", rank=1, retro=False)
+    view = [a, b]
+    before = deepcopy(view)
+    spec = next(s for s in columns(view) if s["key"] == "independent_ai_rank")
+    assert spec["type"] == "rank" and spec["table_hidden"] is True
+    cells = records(view)
+    assert cells["1"]["independent_ai_rank"] == 2
+    assert cells["2"]["independent_ai_rank"] is None
+    assert view == before
+    a["unified_sabcd"]["retro"] = True
+    assert records(view)["1"]["independent_ai_rank"] is None
+    a["unified_sabcd"]["retro"] = False
+    a["independent_ai_sabcd"]["rank"] = 3
+    assert records(view)["1"]["independent_ai_rank"] is None
