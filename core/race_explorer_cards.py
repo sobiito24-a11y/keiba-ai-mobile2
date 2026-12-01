@@ -186,6 +186,7 @@ def _material_html(item):
 def detail_html(horse):
     """Render the one shared detail body for pickup and all-runner navigation."""
     from .race_explorer_second_look import second_look_html, input_quality_html
+    from .race_explorer_trial_audit import horse_html as trial_horse_html
     facts = _facts(horse)
     metrics = _metrics(horse, facts)
     cells = records([horse])[str(horse.get("no", ""))]
@@ -289,6 +290,7 @@ def detail_html(horse):
         _definition_list(basic, "detail-basic") +
         form_html +
         input_quality_html(horse) +
+        trial_horse_html(horse) +
         ('<section class="detail-frozen-review"><h4>検証用チェック（2026/11/08条件固定）</h4>'
          '<p><b>' + value(cells.get("frozen_review")) + '</b></p>'
          '<p>' + value(cells.get("frozen_review_reason")) + '</p>'
