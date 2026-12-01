@@ -65,7 +65,7 @@ def test_normal_layout_full_field_manual_checks_and_source_nonmutation(mode, cou
     assert [option['value'] for option in lineup.select('#lineup-filter option')] == ['all', 'selected']
     assert lineup.select_one('#clear-user-selection').text == '選択クリア'
     assert not lineup.select_one('#lineup-sort option').has_attr('disabled')
-    assert [option['value'] for option in lineup.select('#lineup-sort option')][:4] == [
+    assert [option['value'] for option in lineup.select('#lineup-sort option')] == [
         'no', 'independent_ai_rank', 'ability_rank', 'research_sabcd']
     assert lineup.select_one('.explorer-table-scroll')['tabindex'] == '0'
     for row in runners:
@@ -83,7 +83,7 @@ def test_normal_layout_full_field_manual_checks_and_source_nonmutation(mode, cou
     assert [button['data-column-sort'] for button in lineup.select('[data-column-sort]')]==table_keys
     assert [button['data-column-filter'] for button in lineup.select('[data-column-filter]')]==table_keys
     assert [option['value'] for option in lineup.select('#filter-column option')]==keys
-    assert {option['value'] for option in lineup.select('#lineup-sort option')}==set(keys)
+    assert {option['value'] for option in lineup.select('#lineup-sort option')}=={'no','independent_ai_rank','ability_rank','research_sabcd'}
     assert not {'rank','ability_rank','distance_rank','course_rank'}.intersection(table_keys)
     assert 'age' not in table_keys and 'age' in keys
     assert {'ability_rank','distance_rank','course_rank'}.issubset(keys)
