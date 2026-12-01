@@ -284,6 +284,14 @@ def records(view, *, detail=False):
             item[key] = _number(run.get("time_index"))
             item[key + "_condition"] = _text(run.get("condition"))
             item[key + "_date"] = _text(run.get("date"))
+            from .nar_past_class_display import display_class
+            if horse.get("mode") == "nar":
+                item[key + "_class"], item[key + "_class_source"] = display_class(run)
+            else:
+                item[key + "_class"], item[key + "_class_source"] = None, None
+            finish = _text(run.get("finish"))
+            item[key + "_finish"] = (finish + "着" if finish and finish.isdecimal() else finish)
+
             item[key + "_is_maximum"] = run.get("is_maximum") is True and item[key] is not None
         result[no] = item
     return result
