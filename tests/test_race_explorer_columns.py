@@ -42,6 +42,8 @@ def test_schema_covers_every_comparison_cell_and_has_no_ai_mark_or_membership(mo
     specs=columns(view)
     keys=[item["key"] for item in specs]
     assert len(keys)==len(set(keys))
+    assert next(s for s in specs if s["key"] == "popularity")["table_hidden"] is True
+    assert next(s for s in specs if s["key"] == "independent_ai_rank")["label"] == "独立AI順"
     assert keys[:11]==["user", "frame", "no", "name", "age", "jockey", "odds", "popularity", "research_sabcd", "ability", "ability_rank"]
     assert keys[keys.index("run_old"):keys.index("run_old")+5]==[
         "run_old", "run_middle", "run_latest", "average", "maximum"]
@@ -50,6 +52,7 @@ def test_schema_covers_every_comparison_cell_and_has_no_ai_mark_or_membership(mo
     assert not set(keys).intersection(("score", "rank", "reference_score", "mark", "formal_member", "candidate", "pickup", "focus_label"))
     assert keys[-4:]==["record_venue", "record_distance", "record_venue_distance", "materials"]
     record=records(view)["7"]
+    assert record["popularity"] == 6
     assert all(key in record for key in keys)
     assert all(record[item["text_key"]] for item in specs if "text_key" in item)
     if mode=="jra":
@@ -153,7 +156,8 @@ def test_missing_malformed_display_substructures_stay_renderable_and_uninvented(
     assert item["name"]=="</script>保存馬"  # Escaping belongs to HTML/JSON renderer.
     assert all(item[key] is None for key in ("score","ability","distance","maximum","run_old","record_venue","training"))
     assert h==before
-    assert records([])=={} and len(columns([]))==37
+    assert records([])=={} and len(columns([]))==38
+    assert any(s["key"] == "independent_ai_rank" and s["table_hidden"] for s in columns([]))
 
 
 def test_malformed_optional_peak_and_condition_metadata_do_not_hide_the_field():
@@ -178,3 +182,26 @@ def test_removed_final_and_reference_scores_are_not_available_as_columns():
     assert "参考スコア（正式評価外）" not in labels
     assert "純能力指数" in labels and "コース指数" in labels
     assert records([h])["7"]["reference_score"]==91.9  # audit data preserved
+
+
+@pytest.mark.parametrize("mode", ["jra", "nar"])
+def test_independent_ai_rank_is_separate_and_never_falls_back(mode):
+    a, b = horse(no="1", mode=mode), horse(no="2", mode=mode)
+    a["independent_ai_sabcd"] = dict(grade="B", rank=2, score=0.4,
+        source_model_id="independent_ai_v3_20261012_beta1",
+        version="independent-ai-sabcd-shadow-20261120-v1")
+    a["unified_sabcd"] = dict(grade="B", rank=2, retro=False)
+    b["unified_sabcd"] = dict(grade="A", rank=1, retro=False)
+    view = [a, b]
+    before = deepcopy(view)
+    spec = next(s for s in columns(view) if s["key"] == "independent_ai_rank")
+    assert spec["type"] == "rank" and spec["table_hidden"] is True
+    cells = records(view)
+    assert cells["1"]["independent_ai_rank"] == 2
+    assert cells["2"]["independent_ai_rank"] is None
+    assert view == before
+    a["unified_sabcd"]["retro"] = True
+    assert records(view)["1"]["independent_ai_rank"] is None
+    a["unified_sabcd"]["retro"] = False
+    a["independent_ai_sabcd"]["rank"] = 3
+    assert records(view)["1"]["independent_ai_rank"] is None
