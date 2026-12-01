@@ -88,8 +88,8 @@ def lineup_html(view):
                   rank=70, popularity=70, style=70, corner=70, training=60,
                   run_old=134, run_middle=134, run_latest=134, jockey_change=160,
                   record_venue=190, record_distance=190, record_venue_distance=190, materials=220)
-    mobile_widths = dict(user=34, frame=28, no=34, name=118, jockey=68,
-                         score=100, reference_score=110, nar_form_rank=93, research_sabcd=72, frozen_review=104, career_course=112, popularity=56, style=56,
+    mobile_widths = dict(user=28, frame=22, no=30, name=100, jockey=68,
+                         score=100, reference_score=110, nar_form_rank=93, research_sabcd=66, frozen_review=104, career_course=112, popularity=56, style=56,
                          corner=62, training=48, run_old=108, run_middle=108,
                          run_latest=108, jockey_change=128, record_venue=156,
                          record_distance=156, record_venue_distance=156, materials=176)
