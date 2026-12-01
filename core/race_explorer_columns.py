@@ -91,7 +91,8 @@ def columns(view):
     # Keep only one S/A/B/C/D in the main view; saved grades are never
     # re-derived from odds, post-race data, formal marks or model B.
     result.extend((
-        _spec("unified_sabcd_rank", "独立AI順位", "rank", table_hidden=True),
+        _spec("unified_sabcd_rank", "統合研究順位（比較用）", "rank", table_hidden=True),
+        _spec("independent_ai_rank", "独立AI順（試験）", "rank", table_hidden=True),
         _spec("independent_ai_sabcd_score", "独立AI3着内参考値（未校正）", "number", table_hidden=True),
     ))
     if jra:
@@ -218,6 +219,13 @@ def records(view):
             odds=odds, popularity=popularity, score=score, rank=rank,
             research_sabcd=display_grade if display_grade in ("S", "A", "B", "C", "D") else None,
             unified_sabcd_rank=_integer(unified.get("rank")) if display_grade else None,
+            independent_ai_rank=(_integer(independent.get("rank"), maximum=len(view))
+                                 if independent.get("source_model_id") == "independent_ai_v3_20261012_beta1"
+                                 and independent.get("version") == "independent-ai-sabcd-shadow-20261120-v1"
+                                 and independent.get("grade") in ("S", "A", "B", "C", "D")
+                                 and independent.get("grade") == unified.get("grade")
+                                 and independent.get("rank") == unified.get("rank")
+                                 and unified.get("retro") is False else None),
             independent_ai_sabcd_score=_number(independent.get("score")) if display_grade else None,
             ability=ability, ability_rank=ability_rank,
             nar_form_rank=_integer(horse.get("nar_form_ref_rank")) if horse.get("mode") == "nar" else None,
