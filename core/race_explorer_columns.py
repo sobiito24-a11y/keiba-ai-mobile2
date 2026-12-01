@@ -6,6 +6,7 @@ race-wide odds overlay, and absent values remain JSON null rather than zero.
 """
 from collections.abc import Mapping
 from math import isfinite
+import re
 
 from .final_candidate_selection import formal_score
 from .race_condition_index_display import condition_cell, display_facts
@@ -44,6 +45,19 @@ def _text(item):
         return None
     result = str(item).strip()
     return None if result.casefold() in _MISSING else result
+
+
+def _past_finish(value):
+    """Only accept an explicit finishing position or official status."""
+    label = _text(value)
+    if label is None:
+        return None
+    match = re.fullmatch(r"([1-9]\d?)(?:\.0)?(?:着)?", label)
+    if match:
+        return str(int(match.group(1))) + "着"
+    if label in ("中止", "競走中止", "失格", "取消", "除外", "降着"):
+        return label
+    return None
 
 
 def _material(item):
@@ -293,8 +307,7 @@ def records(view, *, detail=False):
                 item[key + "_class"], item[key + "_class_source"] = display_class(run)
             else:
                 item[key + "_class"], item[key + "_class_source"] = None, None
-            finish = _text(run.get("finish"))
-            item[key + "_finish"] = (finish + "着" if finish and finish.isdecimal() else finish)
+            item[key + "_finish"] = _past_finish(run.get("finish"))
 
             item[key + "_is_maximum"] = run.get("is_maximum") is True and item[key] is not None
         result[no] = item
