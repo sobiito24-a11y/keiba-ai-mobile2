@@ -32,7 +32,7 @@ def _cell(horse, cells, key):
                 ' title="今回の3着以内参考モデル値×100（未校正、確率ではありません）">'
                 '<span class="independent-ai-grade-row"><span class="independent-sabcd independent-sabcd-'+plain(item)+'">'+value(item)+'</span></span>'
                 '<span class="independent-ai-score-row"><b class="independent-ai-points">'+f'{score*100:.1f}'+'</b>'
-                '<span class="independent-ai-position">('+str(rank)+'位)</span></span></span>')
+                '<span class="independent-ai-position" style="margin-left:3px">('+str(rank)+'位)</span></span></span>')
     if key == 'nar_form_rank':
         return '<b class="metric-number">'+value(item)+'位</b>' if item is not None else '<span class="missing-cell">未取得</span>'
     if key == 'corner':
