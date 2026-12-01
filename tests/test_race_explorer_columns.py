@@ -239,3 +239,24 @@ def test_official_class_in_history_is_display_only():
     assert row["run_latest_class_source"].startswith("https://www.keiba.go.jp/")
     assert row["run_latest_finish"] == "1着"
     assert h == before
+
+
+@pytest.mark.parametrize("raw,expected", [
+    ("3", "3着"), ("3着", "3着"), (5.0, "5着"), ("取消", "取消"),
+    ("ブリーダーズスタリオ", None), ("3歳五 六", None),
+    ("C2十一 十二", None), ("5着のレース名", None), (None, None),
+])
+def test_past_finish_rejects_race_titles_and_keeps_ability_hidden(raw, expected):
+    from core.race_explorer_ui import lineup_html
+    from bs4 import BeautifulSoup
+    h = horse(mode="nar")
+    run = h["explorer_facts"]["runs"][0]
+    run.update(finish=raw, race_name="C2十一 十二", venue="大井")
+    before = deepcopy(h)
+    row = records([h])["7"]
+    assert row["run_latest_finish"] == expected
+    assert row["ability"] == 83.7
+    soup = BeautifulSoup(lineup_html([h]), "html.parser")
+    assert not soup.select("#lineup-workspace th.col-ability, #lineup-workspace td.col-ability")
+    assert soup.select_one(".col-run_latest .run-finish").get_text(strip=True) == "着順 " + (expected or "未取得")
+    assert h == before
