@@ -48,7 +48,8 @@ def test_nar_prev_corner_is_actual_and_ranks_are_never_replaced():
     assert "frozen_review_reason" in [c["key"] for c in cols]
     table = BeautifulSoup(lineup_html(reviewed), "html.parser")
     assert table.select_one("th.col-frozen_review")
-    assert table.select_one('#lineup-sort option[value="frozen_review"]')
+    assert not table.select_one('#lineup-sort option[value="frozen_review"]')
+    assert table.select_one('#filter-column option[value="frozen_review"]')
     assert "前走×4角再確認" in table.text
     assert "回収率改善は未検証" in table.text
     detail = BeautifulSoup(detail_html(reviewed[0]), "html.parser")
