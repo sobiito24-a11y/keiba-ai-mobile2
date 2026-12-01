@@ -44,7 +44,7 @@ def test_schema_covers_every_comparison_cell_and_has_no_ai_mark_or_membership(mo
     assert len(keys)==len(set(keys))
     assert next(s for s in specs if s["key"] == "popularity")["table_hidden"] is True
     assert next(s for s in specs if s["key"] == "independent_ai_rank")["label"] == "独立AI順"
-    assert keys[:11]==["user", "frame", "no", "name", "age", "jockey", "odds", "popularity", "research_sabcd", "ability", "ability_rank"]
+    assert keys[:11]==["user", "frame", "no", "name", "research_sabcd", "age", "jockey", "odds", "popularity", "ability", "ability_rank"]
     assert keys[keys.index("run_old"):keys.index("run_old")+5]==[
         "run_old", "run_middle", "run_latest", "average", "maximum"]
     assert ("training" in keys)==(mode=="jra")

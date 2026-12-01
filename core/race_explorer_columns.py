@@ -75,7 +75,7 @@ def columns(view):
         _spec("jockey", "騎手", "text"), _spec("odds", "単勝", "number"),
         _spec("popularity", "人気", "rank", table_hidden=True),
         _spec("research_sabcd", "独立AI/ランク", "grade", options=["S", "A", "B", "C", "D"]),
-        _spec("ability", "純能力指数", "number", rank_key="ability_rank"),
+        _spec("ability", "純能力指数", "number", rank_key="ability_rank", table_hidden=True),
         _spec("ability_rank", "純能力順位", "rank", table_hidden=True),
         _spec("distance", "距離指数", "number", rank_key="distance_rank"),
         _spec("distance_rank", "距離順位", "rank", table_hidden=True),
@@ -130,6 +130,10 @@ def columns(view):
         _spec("record_venue_distance", "同競馬場・同距離実績", "text"),
         _spec("materials", "判断材料", "text"),
     ))
+    # Place the current-race AI immediately after the horse identity.
+    ai = next(spec for spec in result if spec["key"] == "research_sabcd")
+    result.remove(ai)
+    result.insert(4, ai)
     return result
 
 

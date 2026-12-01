@@ -233,7 +233,8 @@ def test_dashboard_sabcd_and_second_look_are_in_mobile_main_detail_only(mode):
     doc = BeautifulSoup(document(view, info['race_id']), 'html.parser')
     headers = [t.text for t in doc.select('#lineup-workspace th .column-label')]
     assert headers.count('独立AI/ランク') == 1
-    assert headers.index('独立AI/ランク') + 1 == headers.index('純能力指数')
+    assert "純能力指数" not in headers
+    assert headers.index("独立AI/ランク") == headers.index("馬名・性齢") + 1
     assert [row.select_one('.col-research_sabcd .independent-sabcd').text.strip()
             for row in doc.select('#lineup-workspace tr[data-horse]')] == list('SABCCDDD')
     assert [row.select_one('.independent-ai-points').text for row in doc.select('#lineup-workspace tr[data-horse]')] == ['72.0', '54.0', '35.0', '21.0', '18.0', '11.0', '8.0', '2.0']
