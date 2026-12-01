@@ -47,7 +47,8 @@ def test_nar_actual_explorer_has_reference_rank_sort_and_horse_evidence():
     doc = BeautifulSoup(lineup_html(revised), "html.parser")
     assert doc.select_one("th.col-nar_form_rank .column-label").text == "NAR前走参考順位"
     assert len(doc.select("td.col-nar_form_rank")) == 2
-    assert doc.select_one('#lineup-sort option[value="nar_form_rank"]') is not None
+    assert doc.select_one('#lineup-sort option[value="nar_form_rank"]') is None
+    assert doc.select_one('#filter-column option[value="nar_form_rank"]') is not None
     assert doc.select_one('#filter-column option[value="nar_form_reason"]') is not None
     detail = BeautifulSoup(detail_html(revised[1]), "html.parser")
     assert detail.select_one(".detail-nar-form h4").text == "NAR前走参考順位（研究）"
