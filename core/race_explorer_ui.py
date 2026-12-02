@@ -37,6 +37,28 @@ def _cell(horse, cells, key):
                 '<span class="independent-ai-position" style="margin-left:3px">('+str(rank)+'位)</span></span></span>')
     if key == 'nar_form_rank':
         return '<b class="metric-number">'+value(item)+'位</b>' if item is not None else '<span class="missing-cell">未取得</span>'
+    if key == 'style':
+        # Four squares show saved running style, not a computed race grade.
+        saved = str(item or '').strip()
+        style_key = next((prefix for prefix in ('逃', '先', '差', '追')
+                          if saved.startswith(prefix)), None)
+        descriptions = {'逃': '逃げ', '先': '先行', '差': '差し', '追': '追込'}
+        squares = ''.join(
+            '<span class="running-style-square'+(
+                ' running-style-square-active' if prefix == style_key else ''
+            )+'" title="'+plain(descriptions[prefix])+'">'+prefix+'</span>'
+            for prefix in ('逃', '先', '差', '追')
+        )
+        start, corner = cells.get('start_rank'), cells.get('corner')
+        positions = ('序盤'+(value(start) if start is not None else '—')
+                     +' / 4角'+(value(corner) if corner is not None else '—'))
+        title = ('保存脚質：'+(saved if style_key else '未取得')
+                 +'｜序盤予測：'+(str(start) if start is not None else '未取得')
+                 +'｜4角予測：'+(str(corner) if corner is not None else '未取得'))
+        return ('<span class="running-style-cell" title="'+plain(title)+'">'
+                '<span class="running-style-squares" aria-label="保存脚質 '+plain(
+                    descriptions.get(style_key, '未取得'))+'">'+squares+'</span>'
+                '<small class="running-style-position">'+positions+'</small></span>')
     if key == 'corner':
         return value(item)+'番手' if item is not None else '<span class="missing-cell">未取得</span>'
     if key in ('run_old','run_middle','run_latest'):
@@ -46,13 +68,23 @@ def _cell(horse, cells, key):
         source = cells.get(key+'_class_source')
         title = ' title="'+plain(source)+'"' if source else ''
         history_line = ('<small class="run-finish-class"><span class="run-finish">着順 '+value(cells.get(key+'_finish'))+'</span> '
-                        '<span class="run-class"'+title+'>クラス '+value(cls)+'</span></small>') if horse.get('mode') == 'nar' else ''
+                        '<span class="run-class"'+title+'>クラス '+value(cls)+'</span></small>')
         # Only dated, horse-matched pre-race Data24 text; AI-generated text
         # must not be mistaken for a newspaper short review.
         note_html = ('<small class="run-short-review">短評：'+value(note)+'</small>') if note else ''
         return ('<b class="metric-number">'+value(item)+star+'</b>'+history_line+
                 '<small class="run-condition">'+value(cells.get(key+'_condition'))+'</small>'
                 '<small>'+value(cells.get(key+'_date'))+'</small>'+note_html)
+    if key == 'jockey':
+        rate, n = cells.get('jockey_place_rate'), cells.get('jockey_sample_size')
+        stats = ('複勝率 '+value(rate)+'%（'+value(n)+'走）'
+                 if rate is not None and n else ('複勝率未取得（0走）' if n == 0 else '複勝率・走数未取得'))
+        previous, current = cells.get('previous_jockey'), item
+        change = cells.get('jockey_change') or ''
+        if previous and current and previous != current:
+            change = previous+' → '+current
+        return ('<span class="comparison-snippet" title="'+plain(cells.get('jockey_stat_condition') or '対象条件未取得')+'"><strong>'+value(item)+'</strong>'
+                '<small>'+stats+'</small><small>'+value(change)+'</small></span>')
     if key == 'odds':
         return '<b class="metric-number">'+value(item)+'倍</b>' if item is not None else '<span class="missing-cell">'+('取消・除外' if cells.get('withdrawn') is True else '未取得')+'</span>'
     if key == 'popularity':
@@ -86,12 +118,12 @@ def lineup_html(view):
     view = restore_display_indices(view)
     schema, cells = columns(view), records(view)
     shown_schema = [spec for spec in schema if not spec.get('table_hidden')]
-    widths = dict(user=42, frame=36, no=44, name=190, jockey=85, score=120, nar_form_rank=115, research_sabcd=108, frozen_review=128, career_course=142,
-                  rank=70, popularity=70, style=70, corner=70, training=60,
+    widths = dict(user=42, frame=36, no=44, name=190, jockey=160, score=120, nar_form_rank=115, research_sabcd=108, frozen_review=128, career_course=142,
+                  rank=70, popularity=70, style=102, corner=70, training=60,
                   run_old=134, run_middle=134, run_latest=134, jockey_change=160,
                   record_venue=190, record_distance=190, record_venue_distance=190, materials=220)
-    mobile_widths = dict(user=28, frame=22, no=30, name=100, jockey=68,
-                         score=100, reference_score=110, nar_form_rank=93, research_sabcd=66, frozen_review=104, career_course=112, popularity=56, style=56,
+    mobile_widths = dict(user=28, frame=22, no=30, name=100, jockey=132,
+                         score=100, reference_score=110, nar_form_rank=93, research_sabcd=66, frozen_review=104, career_course=112, popularity=56, style=94,
                          corner=62, training=48, run_old=108, run_middle=108,
                          run_latest=108, jockey_change=128, record_venue=156,
                          record_distance=156, record_venue_distance=156, materials=176)
@@ -111,8 +143,6 @@ def lineup_html(view):
         for spec in shown_schema:
             key = spec['key']
             cls = 'col-'+key+(' col-number' if key == 'no' else '')
-            if key == 'research_sabcd' and row.get(key) in ('S','A','B','C','D'):
-                cls += ' research-tier-' + row[key]
             tooltip = ('保存済み発走前の独立AI参考3着内モデル値（確率として未校正）'
                        if key == 'research_sabcd' and row.get(key) else
                        str(row.get(key) if row.get(key) is not None else '未取得'))
@@ -124,7 +154,7 @@ def lineup_html(view):
     independent_help = ('<p class="help">独立AI評価は今回の出走メンバー・条件での3着以内参考モデル値を100倍して点数表示。'
                         'S:70以上、A:50以上、B:30以上、C:15以上、その他D。順位・ランクは保存値のまま、点数のみ小数第1位に丸めます。'
                         '未校正で実測確率ではありません。未取得は旧評価で代用しません。正式順位・純能力・印・買い目は不変。</p>')
-    return ('<section class="lineup-workspace" id="lineup-workspace"><div class="explorer-section-heading"><div><span class="eyebrow">COMPARE ALL RUNNERS</span><h2>全頭予想・比較一覧</h2></div><span class="count">全'+str(len(view))+'頭</span></div>'
+    return ('<section class="lineup-workspace" id="lineup-workspace"><div class="explorer-section-heading"><div><span class="eyebrow">COMPARE ALL RUNNERS</span><h2>全頭比較 ― 項目別実績</h2></div><span class="count">全'+str(len(view))+'頭</span></div>'
             '<p class="help">自分の✓は何頭でも選べます。予測・保存・買い目には反映しません。列見出しで並び替え、馬名から詳細を開けます。</p>'
             +nar_help+independent_help+
             '<div class="lineup-toolbar"><label>表示 <select id="lineup-filter"><option value="all">全頭表示</option><option value="selected">自分の✓だけ表示</option></select></label>'
