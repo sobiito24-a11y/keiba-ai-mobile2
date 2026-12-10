@@ -6,12 +6,15 @@ from .final_candidate_selection import formal_score
 from .race_explorer_common import comparison_index_html, number_badge, plain, value
 from .race_explorer_cards import detail_html, pickup_html
 from .race_explorer_columns import columns, records
+from .course_evidence_comparison import course_html, live_projection, evidence_cell, evidence_tabs, horse_evidence_html
 from .race_explorer_visuals import ability_html, development_html, ai_score_html
 from .unified_input_audit import unified_input_audit_html
 from .unified_no_class_trial import trial_html as unified_no_class_trial_html
 
 
 def _cell(horse, cells, key):
+    if key.startswith('evidence_'):
+        return evidence_cell(cells, key)
     item = cells.get(key)
     if key == 'user':
         return '<label class="user-check-target"><input type="checkbox" class="user-horse-check" data-user-check="'+plain(horse.get('no'))+'" aria-label="自分のチェック '+plain(horse.get('no'))+' '+plain(horse.get('name'))+'"></label>'
@@ -75,7 +78,7 @@ def _cell(horse, cells, key):
 def _options(schema, first=None):
     # The sort menu is deliberately compact; all other visible columns
     # remain sortable through their headers, and filters remain unchanged.
-    priority = (first, 'independent_ai_rank', 'ability_rank', 'research_sabcd') if first else ()
+    priority = (first, 'ability', 'ability_rank', 'evidence_formal_rank', 'evidence_ai_points', 'corner', 'evidence_late_count', 'evidence_clock') if first else ()
     ordered = [spec for key in priority for spec in schema if spec['key'] == key] if first else schema
     return ''.join('<option value="'+plain(spec['key'])+'">'+plain('SABCD順' if first and spec['key'] == 'research_sabcd' else spec['label'])+'</option>' for spec in ordered)
 
@@ -84,7 +87,7 @@ def lineup_html(view):
     # Final presentation boundary: preserve the last full-field overlay.
     from .race_condition_index_display import restore_display_indices
     view = restore_display_indices(view)
-    schema, cells = columns(view), records(view)
+    schema, cells = live_projection(view, columns(view), records(view))
     shown_schema = [spec for spec in schema if not spec.get('table_hidden')]
     widths = dict(user=42, frame=36, no=44, name=190, jockey=85, score=120, nar_form_rank=115, research_sabcd=108, frozen_review=128, career_course=142,
                   rank=70, popularity=70, style=70, corner=70, training=60,
@@ -122,7 +125,7 @@ def lineup_html(view):
                 '純能力・購入判断は変更しません。回収率改善は未検証です。</p>'
                 if view and view[0].get("mode") == "nar" else '')
     independent_help = ('<p class="help">独立AI評価は今回の出走メンバー・条件での3着以内参考モデル値を100倍して点数表示。'
-                        'S:70以上、A:50以上、B:30以上、C:15以上、その他D。順位・ランクは保存値のまま、点数のみ小数第1位に丸めます。'
+                        '点数のみ小数第1位に丸めます。'
                         '未校正で実測確率ではありません。未取得は旧評価で代用しません。正式順位・純能力・印・買い目は不変。</p>')
     return ('<section class="lineup-workspace" id="lineup-workspace"><div class="explorer-section-heading"><div><span class="eyebrow">COMPARE ALL RUNNERS</span><h2>全頭予想・比較一覧</h2></div><span class="count">全'+str(len(view))+'頭</span></div>'
             '<p class="help">自分の✓は何頭でも選べます。予測・保存・買い目には反映しません。列見出しで並び替え、馬名から詳細を開けます。</p>'
@@ -155,7 +158,7 @@ def document(view, race_key='', paper_decision=None, portable=None):
     from .race_explorer_trial_audit import race_html as trial_race_html
     view = restore_display_indices(view)
     context = view[0].get('race_context', {}) if view else {}
-    schema, cells = columns(view), records(view)
+    schema, cells = live_projection(view, columns(view), records(view))
     horses = []
     for horse in view:
         sort = dict(horse.get('sort_values') or {})
@@ -168,10 +171,10 @@ def document(view, race_key='', paper_decision=None, portable=None):
     css = ''.join((ASSETS/name).read_text(encoding='utf-8') for name in ('race.css', 'race_cards.css', 'race_comparison.css'))
     script = '\n'.join((ASSETS/name).read_text(encoding='utf-8') for name in ('race_comparison.js', 'race.js'))
     return ('<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>'+css+'</style><body class="race-explorer"><main>'
-            +_accordion('race-pickup', 'レースピックアップ', '既存候補の状態・特徴を必要なときに確認できます。', pickup_html(view))
+            +course_html(view)
             +_accordion('race-development', 'レース展開予想', '保存されたペース・脚質・4角想定を確認できます。', development_html(view, context).replace('レース展開予測', 'レース展開予想'))
             +_accordion('race-ability', 'AI評価の見える化', '点数の差を共通尺度で確認できます。', unified_no_class_trial_html(view)+'<details class="detail-input-quality"><summary>現行独立AI点（参考）</summary>'+ai_score_html(view, cells)+'</details>'+unified_input_audit_html(view)+'<details class="detail-input-quality"><summary>純能力の見える化（参考）</summary>'+ability_html(view)+'</details>'+'<details class="detail-input-quality" data-experimental="race-audit-panel"><summary>試験表示：展開注意・能力拮抗度</summary>'+trial_race_html(view, context)+'</details>')
-            +odds_status(view)+lineup_html(view)
+            +odds_status(view)+lineup_html(view)+evidence_tabs(view,cells)
             +'<details class="detail-analysis" id="detail-analysis" data-persist-panel><summary>詳細分析・研究機能 <span>独立指標10項目</span></summary>'+comparison_html(view, view[0].get('mode', 'jra') if view else 'jra')+'</details>'
             +'<details class="advanced-research" id="saved-research" data-persist-panel><summary>買い目・保存済み研究情報</summary>'+nar_watch_html(view, portable)+paper_html(view, race_key, paper_decision)+'</details>'
             +'<section id="selected-section" hidden><div id="selected-card"></div></section><p id="selection-status" class="sr-only" role="status" aria-live="polite"></p>'

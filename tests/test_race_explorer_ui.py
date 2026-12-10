@@ -8,7 +8,11 @@ from core.final_candidate_selection import formal_score
 from core.game_race_ui import build_view, document, frame_number
 from core.prediction_table_ui import prediction_table_records
 from core.race_explorer_common import index_html, number_badge, value
-from core.race_explorer_columns import columns
+from core.race_explorer_columns import columns, records as comparison_records
+from core.course_evidence_comparison import live_projection
+
+def live_columns(view):
+    return live_projection(view, columns(view), comparison_records(view))[0]
 from core.race_explorer_ui import lineup_html
 
 
@@ -46,9 +50,11 @@ def test_normal_layout_full_field_manual_checks_and_source_nonmutation(mode, cou
     assert (rows, records, info, view) == saved
     section_order = [heading.text for heading in doc.select(
         '.overview-accordion > summary .overview-title, #lineup-workspace h2')]
-    assert section_order == ['レースピックアップ', 'レース展開予想', 'AI評価の見える化', '全頭予想・比較一覧']
+    assert section_order == ['レース展開予想', 'AI評価の見える化', '全頭予想・比較一覧']
     overviews=doc.select('details.overview-accordion')
-    assert [panel['id'] for panel in overviews]==['race-pickup','race-development','race-ability']
+    assert [panel['id'] for panel in overviews]==['race-development','race-ability']
+    assert not doc.select('#race-pickup, .pickup-card')
+    assert doc.select_one('#course-research-best')
     for panel in overviews:
         assert not panel.has_attr('open') and not panel.has_attr('name')
         assert panel.has_attr('data-persist-panel')
@@ -66,7 +72,7 @@ def test_normal_layout_full_field_manual_checks_and_source_nonmutation(mode, cou
     assert lineup.select_one('#clear-user-selection').text == '選択クリア'
     assert not lineup.select_one('#lineup-sort option').has_attr('disabled')
     assert [option['value'] for option in lineup.select('#lineup-sort option')] == [
-        'no', 'independent_ai_rank', 'ability_rank', 'research_sabcd']
+        'no', 'ability', 'ability_rank', 'evidence_formal_rank', 'evidence_ai_points', 'corner', 'evidence_late_count', 'evidence_clock']
     assert lineup.select_one('.explorer-table-scroll')['tabindex'] == '0'
     for row in runners:
         assert len(row.select('.col-user,.col-number,.col-name')) == 3
@@ -74,16 +80,17 @@ def test_normal_layout_full_field_manual_checks_and_source_nonmutation(mode, cou
     headers = [header.select_one('.column-label').text for header in lineup.select('th')]
     assert headers[headers.index('3走前'):headers.index('3走前')+5] == ['3走前', '2走前', '前走', '3走平均', '★最高指数']
     assert ('調教' in headers) == (mode == 'jra')
-    specs=columns(view)
+    specs=live_columns(view)
     keys=[spec['key'] for spec in specs]
     table_keys=[spec['key'] for spec in specs if not spec.get('table_hidden')]
     assert [header['data-column'] for header in lineup.select('th')]==table_keys
     assert not lineup.select('th.col-popularity, td.col-popularity')
-    assert lineup.select_one('#lineup-sort option[value="independent_ai_rank"]').text == '独立AI順'
+    assert lineup.select_one('#lineup-sort option[value="evidence_ai_points"]').text == 'AI馬券内参考値（未校正）'
+    assert not lineup.select('.col-research_sabcd')
     assert [button['data-column-sort'] for button in lineup.select('[data-column-sort]')]==table_keys
     assert [button['data-column-filter'] for button in lineup.select('[data-column-filter]')]==table_keys
     assert [option['value'] for option in lineup.select('#filter-column option')]==keys
-    assert {option['value'] for option in lineup.select('#lineup-sort option')}=={'no','independent_ai_rank','ability_rank','research_sabcd'}
+    assert {option['value'] for option in lineup.select('#lineup-sort option')}=={'no','ability','ability_rank','evidence_formal_rank','evidence_ai_points','corner','evidence_late_count','evidence_clock'}
     assert not {'rank','ability_rank','distance_rank','course_rank'}.intersection(table_keys)
     assert 'age' not in table_keys and 'age' in keys
     assert {'ability_rank','distance_rank','course_rank'}.issubset(keys)
@@ -111,7 +118,7 @@ def test_normal_workspace_hides_final_scores_and_shows_ten_independent_analyses(
     assert payload['active_model'] == 'A'
     assert payload['experience'] == 'race-comparison'
     assert [horse['sort']['score'] for horse in payload['horses']] == [formal_score(horse) for horse in view]
-    assert payload['columns']==columns(view)
+    assert payload['columns']==live_columns(view)
     assert all(horse['values']['user'] is False for horse in payload['horses'])
     assert [horse['values']['score'] for horse in payload['horses']]==[formal_score(horse) for horse in view]
     table_rows = doc.select('#lineup-workspace tr[data-horse]')
@@ -127,7 +134,7 @@ def test_normal_workspace_hides_final_scores_and_shows_ten_independent_analyses(
     assert len(payload['tabs']) == 10
     assert '最終候補' not in analyses.get_text() and '新AI総合' not in analyses.get_text()
     assert all(detail.find_parent(id='detail-analysis') is not None for detail in doc.select('.metric-comparison'))
-    for section in (doc.select_one('#lineup-workspace'), doc.select_one('#race-pickup')):
+    for section in (doc.select_one('#lineup-workspace'),):
         assert not section.select('.mark,.focus-badge,.medal-card,.candidate-group')
         for rank in section.select('.metric-rank'):
             rank.extract()  # Index ranks are distinct from hidden formal marks.
@@ -232,11 +239,10 @@ def test_dashboard_sabcd_and_second_look_are_in_mobile_main_detail_only(mode):
              h.get('candidate_formal_score')) for h in view] == official
     doc = BeautifulSoup(document(view, info['race_id']), 'html.parser')
     headers = [t.text for t in doc.select('#lineup-workspace th .column-label')]
-    assert headers.count('独立AI/ランク') == 1
-    assert "純能力指数" not in headers
-    assert headers.index("独立AI/ランク") == headers.index("馬名・性齢") + 1
-    assert [row.select_one('.col-research_sabcd .independent-sabcd').text.strip()
-            for row in doc.select('#lineup-workspace tr[data-horse]')] == list('SABCCDDD')
+    assert "独立AI/ランク" not in headers
+    assert "純能力指数" in headers
+    assert headers.index("AI馬券内参考値（未校正）") == headers.index("純能力指数") + 1
+    assert not doc.select('#lineup-workspace .col-research_sabcd, #lineup-workspace .independent-sabcd')
     assert [row.select_one('.independent-ai-points').text for row in doc.select('#lineup-workspace tr[data-horse]')] == ['72.0', '54.0', '35.0', '21.0', '18.0', '11.0', '8.0', '2.0']
     assert [row.select_one('.independent-ai-position').text for row in doc.select('#lineup-workspace tr[data-horse]')] == [f'({i}位)' for i in range(1, 9)]
     assert not doc.select('#lineup-workspace [data-second-look]')
@@ -396,12 +402,10 @@ def test_verified_independent_ai_points_and_rank_use_same_cell():
     doc = BeautifulSoup(lineup_html(view), "html.parser")
     assert [x.text for x in doc.select(".independent-ai-points")] == ["48.6", "42.3", "31.2"]
     assert [x.text for x in doc.select(".independent-ai-position")] == ["(1位)", "(2位)", "(3位)"]
-    assert doc.select_one('#lineup-sort option[value="research_sabcd"]').text == "SABCD順"
-    for cell, score_rank in zip(doc.select(".independent-ai-evaluation"), ["48.6(1位)", "42.3(2位)", "31.2(3位)"]):
-        assert cell.select_one(".independent-ai-grade-row").text == "B"
-        assert cell.select_one(".independent-ai-score-row").text == score_rank
-        assert cell.select_one(".independent-ai-position").get("style") == "margin-left:3px"
-        assert [child.get("class", [None])[0] for child in cell.find_all(recursive=False)] == ["independent-ai-grade-row", "independent-ai-score-row"]
+    assert not doc.select_one('#lineup-sort option[value="research_sabcd"]')
+    assert not doc.select(".col-research_sabcd, .independent-ai-grade-row")
+    for cell, score_rank in zip(doc.select("td.col-evidence_ai_points"), ["48.6(1位)", "42.3(2位)", "31.2(3位)"]):
+        assert cell.get_text(strip=True) == score_rank
     assert view == before
 
 

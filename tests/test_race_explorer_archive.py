@@ -35,7 +35,9 @@ def _render_comparison(view):
     expected = [view[index]["no"] for index in selected]
     assert len(expected) == len(set(expected))
     pickup = doc.select(".pickup-card[data-horse-open]")
-    assert [card["data-horse-open"] for card in pickup] == expected
+    assert not pickup
+    assert not doc.select("#race-pickup")
+    assert doc.select_one("#course-research-best")
     assert all(card["aria-controls"] == "horse-detail-" + card["data-horse-open"] for card in pickup)
     assert not any(mark in " ".join(card.get_text(" ") for card in pickup) for mark in "◎○▲✔△✓")
 

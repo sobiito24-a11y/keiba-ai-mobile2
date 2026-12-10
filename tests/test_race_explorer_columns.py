@@ -246,7 +246,7 @@ def test_official_class_in_history_is_display_only():
     ("ブリーダーズスタリオ", None), ("3歳五 六", None),
     ("C2十一 十二", None), ("5着のレース名", None), (None, None),
 ])
-def test_past_finish_rejects_race_titles_and_keeps_ability_hidden(raw, expected):
+def test_past_finish_rejects_race_titles_and_keeps_ability_visible(raw, expected):
     from core.race_explorer_ui import lineup_html
     from bs4 import BeautifulSoup
     h = horse(mode="nar")
@@ -257,6 +257,7 @@ def test_past_finish_rejects_race_titles_and_keeps_ability_hidden(raw, expected)
     assert row["run_latest_finish"] == expected
     assert row["ability"] == 83.7
     soup = BeautifulSoup(lineup_html([h]), "html.parser")
-    assert not soup.select("#lineup-workspace th.col-ability, #lineup-workspace td.col-ability")
+    assert soup.select_one("#lineup-workspace th.col-ability")
+    assert float(soup.select_one("#lineup-workspace td.col-ability .comparison-metric")["data-value"]) == 83.7
     assert soup.select_one(".col-run_latest .run-finish").get_text(strip=True) == "着順 " + (expected or "未取得")
     assert h == before
