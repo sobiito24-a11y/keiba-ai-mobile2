@@ -213,11 +213,11 @@ def detail_html(horse):
     ai_rank = cells.get("independent_ai_rank")
     grade_html = (
         '<section class="detail-model-grade"><h4>独立AI評価（発走前）</h4>'
-        '<p>表示ランク：<b>' + value(grade) + '</b>｜独立AI順位：' +
+        '<p>独立AI順位：' +
         (value(ai_rank) + '位' if ai_rank is not None else '未取得') +
         '｜独立AI点（未校正）：' +
         (f'{ai_score*100:.1f}' if ai_score is not None else '未取得') +
-        '</p><p>旧統合SABCD（比較用）：' + value(previous.get("grade")) +
+        '</p><p>保存済みの独立AI参考値。' +
         '</p><p class="detail-note">今回条件での3着内参考モデル値×100。実測確率ではありません。正式Top5・印・買い目は不変。</p></section>')
     form_html = ""
     if horse.get("mode") == "nar":
