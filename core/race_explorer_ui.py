@@ -78,7 +78,7 @@ def _cell(horse, cells, key):
 def _options(schema, first=None):
     # The sort menu is deliberately compact; all other visible columns
     # remain sortable through their headers, and filters remain unchanged.
-    priority = (first, 'ability', 'ability_rank', 'evidence_formal_rank', 'evidence_ai_points', 'corner', 'evidence_late_count', 'evidence_clock') if first else ()
+    priority = (first, 'ability', 'ability_rank', 'evidence_formal_rank', 'evidence_ai_points', 'evidence_base_mix', 'corner', 'evidence_late_count', 'evidence_clock') if first else ()
     ordered = [spec for key in priority for spec in schema if spec['key'] == key] if first else schema
     return ''.join('<option value="'+plain(spec['key'])+'">'+plain('SABCD順' if first and spec['key'] == 'research_sabcd' else spec['label'])+'</option>' for spec in ordered)
 
