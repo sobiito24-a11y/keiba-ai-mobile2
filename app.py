@@ -1439,6 +1439,8 @@ def run_prediction(
         file_names,
         prediction_logic_version=version,
     )
+    from core.class_margin_newspaper import attach as attach_class_margin
+    result = attach_class_margin(result, html_files)
     if mode == "jra":
         # Runtime UI context only; not a prediction field or serialized snapshot.
         result._jra_live_display = True
@@ -1791,6 +1793,8 @@ def render_game_prediction(result):
             st.caption(f"新聞から照合済み：{len(frames)}頭")
             for message in dict.fromkeys(audit): st.caption(message)
     view = build_view(rows, records, sources, result.race_mode, result.race_info, saved_materials(result), frames)
+    from core.class_margin_newspaper import overlay as overlay_class_margin
+    view = overlay_class_margin(view, result, rid)
     if result_race_mode(result) == "nar":
         # The game-style all-runner explorer is the actual main UI.
         # Show the independent past-form rank here, not only in an unused legacy screen.
