@@ -100,6 +100,10 @@ def lineup_html(view):
                          run_latest=108, jockey_change=128, record_venue=156,
                          record_distance=156, record_venue_distance=156, materials=176)
     widths['reference_score'] = 120
+    # Evaluation columns stay in the DOM and sort/filter schema, but start hidden.
+    evaluation_keys = frozenset(('ability', 'evidence_ai_points', 'evidence_formal_rank', 'evidence_base_mix'))
+    evaluation_width = sum(widths.get(spec['key'], 88) for spec in shown_schema if spec['key'] in evaluation_keys)
+    evaluation_mobile_width = sum(mobile_widths.get(spec['key'], 72) for spec in shown_schema if spec['key'] in evaluation_keys)
     table_width = sum(widths.get(spec['key'], 88) for spec in shown_schema)
     mobile_width = sum(mobile_widths.get(spec['key'], 72) for spec in shown_schema)
     headers = []
@@ -134,6 +138,7 @@ def lineup_html(view):
             '<div class="lineup-toolbar"><label>表示 <select id="lineup-filter"><option value="all">全頭表示</option><option value="selected">自分の✓だけ表示</option></select></label>'
             '<label>並び順 <select id="lineup-sort">'+_options(schema, 'no')+'</select></label>'
             '<label>方向 <select id="lineup-direction"><option value="asc">昇順</option><option value="desc">降順</option></select></label>'
+            '<label class="lineup-evaluation-toggle"><input type="checkbox" id="lineup-evaluation-visible">評価値を表示</label>'
             '<button type="button" id="clear-user-selection">選択クリア</button><span id="selection-count" role="status" aria-live="polite">自分の✓ 0頭</span></div>'
             '<details class="column-filters" id="lineup-filters" data-persist-panel><summary>列で絞り込む <span id="filter-count">条件なし</span></summary><div class="column-filter-editor">'
             '<label>対象列 <select id="filter-column">'+_options(schema)+'</select></label>'
@@ -145,7 +150,7 @@ def lineup_html(view):
             '<p class="help">複数の列を組み合わせられます。間隔は日数、過去走は指数範囲と開催条件で指定できます。未取得は並び順にかかわらず末尾です。</p></details>'
             '<div id="active-column-filters" aria-label="適用中の絞り込み"></div>'
             '<p id="lineup-empty" class="no-data" hidden>条件に合う馬がいません。絞り込みを解除するか、全頭表示に切り替えてください。</p>'
-            '<div class="table-scroll explorer-table-scroll" tabindex="0" aria-label="全頭比較・縦横スクロール"><table class="explorer-table" style="--comparison-width:'+str(table_width)+'px;--comparison-mobile-width:'+str(mobile_width)+'px"><thead><tr>'+''.join(headers)+'</tr></thead><tbody>'+''.join(rows)+'</tbody></table></div>'
+            '<div class="table-scroll explorer-table-scroll" tabindex="0" aria-label="全頭比較・縦横スクロール"><table class="explorer-table" style="--comparison-width:'+str(table_width)+'px;--comparison-mobile-width:'+str(mobile_width)+'px;--evaluation-width:'+str(evaluation_width)+'px;--evaluation-mobile-width:'+str(evaluation_mobile_width)+'px"><thead><tr>'+''.join(headers)+'</tr></thead><tbody>'+''.join(rows)+'</tbody></table></div>'
             '<p class="help">下段は各指数の順位です。上位3位の記号は各指数の順位表示で、総合評価や印ではありません。過去走は3走前 → 2走前 → 前走。★は保存された最高指数との一致です。</p></section>')
 
 
