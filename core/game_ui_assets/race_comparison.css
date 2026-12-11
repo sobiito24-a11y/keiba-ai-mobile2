@@ -301,3 +301,10 @@
  }
  .race-explorer #lineup-workspace .explorer-table thead th{top:0!important}
 }
+
+/* Optional evaluation columns: presentation only; sort/filter data remain intact. */
+.race-explorer #lineup-workspace .lineup-evaluation-toggle{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.race-explorer #lineup-workspace:not(:has(#lineup-evaluation-visible:checked)) .explorer-table :is(.col-ability,.col-evidence_ai_points,.col-evidence_formal_rank,.col-evidence_base_mix){display:none!important}
+.race-explorer #lineup-workspace .explorer-table{--evaluation-cut:var(--evaluation-width,0px);--evaluation-mobile-cut:var(--evaluation-mobile-width,0px);width:calc(var(--comparison-width) - var(--evaluation-cut));min-width:calc(var(--comparison-width) - var(--evaluation-cut))}
+.race-explorer #lineup-workspace:has(#lineup-evaluation-visible:checked) .explorer-table{--evaluation-cut:0px;--evaluation-mobile-cut:0px}
+@media(max-width:700px){.race-explorer #lineup-workspace .explorer-table{width:calc(var(--comparison-mobile-width) - var(--evaluation-mobile-cut));min-width:calc(var(--comparison-mobile-width) - var(--evaluation-mobile-cut))}}

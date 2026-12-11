@@ -236,6 +236,11 @@
   scheduleHeader();
 
   function resize() {
+    const detail = body.querySelector('.lineup-detail td');
+    if (detail && header) {
+      detail.colSpan = Math.max(1, [...header.querySelectorAll('th[data-column]')]
+        .filter(cell => getComputedStyle(cell).display !== 'none').length);
+    }
     scheduleHeader();
     parent.postMessage({isStreamlitMessage: true, type: 'streamlit:setFrameHeight',
       height: Math.ceil(document.documentElement.getBoundingClientRect().height)}, '*');
@@ -371,6 +376,16 @@
     }
     choice.value = filter.choice || '';
     if (byId('column-filter-error')) byId('column-filter-error').textContent = '';
+  }
+  const evaluationToggle = byId('lineup-evaluation-visible');
+  if (evaluationToggle) {
+    state.evaluationVisible = saved.evaluationVisible === true;
+    evaluationToggle.checked = state.evaluationVisible;
+    evaluationToggle.addEventListener('change', () => {
+      state.evaluationVisible = evaluationToggle.checked;
+      persist();
+      resize();
+    });
   }
   byId('lineup-sort').addEventListener('change', event => sortBy(event.target.value));
   byId('lineup-direction').addEventListener('change', event => {state.direction = event.target.value === 'desc' ? 'desc' : 'asc'; refresh();});

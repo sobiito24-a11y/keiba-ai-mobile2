@@ -70,6 +70,14 @@ def test_normal_layout_full_field_manual_checks_and_source_nonmutation(mode, cou
     assert all(not check.has_attr('checked') and check.has_attr('aria-label') for check in checks)
     assert [option['value'] for option in lineup.select('#lineup-filter option')] == ['all', 'selected']
     assert lineup.select_one('#clear-user-selection').text == '選択クリア'
+    evaluation_toggle = lineup.select_one('#lineup-evaluation-visible')
+    assert evaluation_toggle['type'] == 'checkbox' and not evaluation_toggle.has_attr('checked')
+    for key in ('ability', 'evidence_ai_points', 'evidence_formal_rank', 'evidence_base_mix'):
+        assert lineup.select_one(f'#lineup-sort option[value="{key}"]')
+        assert lineup.select_one(f'th[data-column="{key}"]')
+        assert all(row.select_one(f'td.col-{key}') for row in runners)
+    assert '--evaluation-width:' in lineup.select_one('.explorer-table')['style']
+    assert '--evaluation-mobile-width:' in lineup.select_one('.explorer-table')['style']
     assert not lineup.select_one('#lineup-sort option').has_attr('disabled')
     assert [option['value'] for option in lineup.select('#lineup-sort option')] == [
         'no', 'ability', 'ability_rank', 'evidence_formal_rank', 'evidence_ai_points', 'evidence_base_mix', 'corner', 'evidence_late_count', 'evidence_clock']
