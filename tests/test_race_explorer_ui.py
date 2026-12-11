@@ -72,7 +72,7 @@ def test_normal_layout_full_field_manual_checks_and_source_nonmutation(mode, cou
     assert lineup.select_one('#clear-user-selection').text == '選択クリア'
     assert not lineup.select_one('#lineup-sort option').has_attr('disabled')
     assert [option['value'] for option in lineup.select('#lineup-sort option')] == [
-        'no', 'ability', 'ability_rank', 'evidence_formal_rank', 'evidence_ai_points', 'corner', 'evidence_late_count', 'evidence_clock']
+        'no', 'ability', 'ability_rank', 'evidence_formal_rank', 'evidence_ai_points', 'evidence_base_mix', 'corner', 'evidence_late_count', 'evidence_clock']
     assert lineup.select_one('.explorer-table-scroll')['tabindex'] == '0'
     for row in runners:
         assert len(row.select('.col-user,.col-number,.col-name')) == 3
@@ -85,12 +85,12 @@ def test_normal_layout_full_field_manual_checks_and_source_nonmutation(mode, cou
     table_keys=[spec['key'] for spec in specs if not spec.get('table_hidden')]
     assert [header['data-column'] for header in lineup.select('th')]==table_keys
     assert not lineup.select('th.col-popularity, td.col-popularity')
-    assert lineup.select_one('#lineup-sort option[value="evidence_ai_points"]').text == 'AI馬券内参考値（未校正）'
+    assert lineup.select_one('#lineup-sort option[value="evidence_ai_points"]').text == '独立AI馬券内参考値'
     assert not lineup.select('.col-research_sabcd')
     assert [button['data-column-sort'] for button in lineup.select('[data-column-sort]')]==table_keys
     assert [button['data-column-filter'] for button in lineup.select('[data-column-filter]')]==table_keys
     assert [option['value'] for option in lineup.select('#filter-column option')]==keys
-    assert {option['value'] for option in lineup.select('#lineup-sort option')}=={'no','ability','ability_rank','evidence_formal_rank','evidence_ai_points','corner','evidence_late_count','evidence_clock'}
+    assert {option['value'] for option in lineup.select('#lineup-sort option')}=={'no','ability','ability_rank','evidence_formal_rank','evidence_ai_points','evidence_base_mix','corner','evidence_late_count','evidence_clock'}
     assert not {'rank','ability_rank','distance_rank','course_rank'}.intersection(table_keys)
     assert 'age' not in table_keys and 'age' in keys
     assert {'ability_rank','distance_rank','course_rank'}.issubset(keys)
@@ -240,8 +240,8 @@ def test_dashboard_sabcd_and_second_look_are_in_mobile_main_detail_only(mode):
     doc = BeautifulSoup(document(view, info['race_id']), 'html.parser')
     headers = [t.text for t in doc.select('#lineup-workspace th .column-label')]
     assert "独立AI/ランク" not in headers
-    assert "純能力指数" in headers
-    assert headers.index("AI馬券内参考値（未校正）") == headers.index("純能力指数") + 1
+    assert "純能力" in headers
+    assert headers.index("独立AI馬券内参考値") == headers.index("純能力") + 1
     assert not doc.select('#lineup-workspace .col-research_sabcd, #lineup-workspace .independent-sabcd')
     assert [row.select_one('.independent-ai-points').text for row in doc.select('#lineup-workspace tr[data-horse]')] == ['72.0', '54.0', '35.0', '21.0', '18.0', '11.0', '8.0', '2.0']
     assert [row.select_one('.independent-ai-position').text for row in doc.select('#lineup-workspace tr[data-horse]')] == [f'({i}位)' for i in range(1, 9)]
