@@ -6,6 +6,7 @@ from .final_candidate_selection import formal_score
 from .race_explorer_common import comparison_index_html, number_badge, plain, value
 from .race_explorer_cards import detail_html, pickup_html
 from .race_explorer_columns import columns, records
+from .class_margin_comparison import panel_html as class_margin_html
 from .course_evidence_comparison import course_html, live_projection, evidence_cell, evidence_tabs, horse_evidence_html
 from .race_explorer_visuals import ability_html, development_html, ai_score_html
 from .unified_input_audit import unified_input_audit_html
@@ -174,7 +175,7 @@ def document(view, race_key='', paper_decision=None, portable=None):
             +course_html(view)
             +_accordion('race-development', 'レース展開予想', '保存されたペース・脚質・4角想定を確認できます。', development_html(view, context).replace('レース展開予測', 'レース展開予想'))
             +_accordion('race-ability', 'AI評価の見える化', '点数の差を共通尺度で確認できます。', unified_no_class_trial_html(view)+'<details class="detail-input-quality"><summary>現行独立AI点（参考）</summary>'+ai_score_html(view, cells)+'</details>'+unified_input_audit_html(view)+'<details class="detail-input-quality"><summary>純能力の見える化（参考）</summary>'+ability_html(view)+'</details>'+'<details class="detail-input-quality" data-experimental="race-audit-panel"><summary>試験表示：展開注意・能力拮抗度</summary>'+trial_race_html(view, context)+'</details>')
-            +odds_status(view)+lineup_html(view)+evidence_tabs(view,cells)
+            +odds_status(view)+lineup_html(view)+class_margin_html(view,cells)+evidence_tabs(view,cells)
             +'<details class="detail-analysis" id="detail-analysis" data-persist-panel><summary>詳細分析・研究機能 <span>独立指標10項目</span></summary>'+comparison_html(view, view[0].get('mode', 'jra') if view else 'jra')+'</details>'
             +'<details class="advanced-research" id="saved-research" data-persist-panel><summary>買い目・保存済み研究情報</summary>'+nar_watch_html(view, portable)+paper_html(view, race_key, paper_decision)+'</details>'
             +'<section id="selected-section" hidden><div id="selected-card"></div></section><p id="selection-status" class="sr-only" role="status" aria-live="polite"></p>'

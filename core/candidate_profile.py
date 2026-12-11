@@ -28,7 +28,7 @@ def facts(row,info):
         runs.append({k:text(run.get(k)) for k in ('label','date','venue','surface','distance','turn','finish','passing_order','race_name')}|dict(
             time_index=number(run.get('time_index')),race_id=rid if re.fullmatch(r'20\d{10}',rid) else None,
             class_raw=text(extra.get('race_data2') or extra.get('class_raw_text') or (run.get('race_name') if run.get('race_name') not in ('映像を見る','レース映像','動画') else ''))))
-        for key in ('finish_time','past_going','past_late3f_seconds','past_late3f_rank','past_late3f_field','past_head_count','class_grade_raw','official_class_label','official_class_source'):
+        for key in ('finish_margin','finish_time','past_going','past_late3f_seconds','past_late3f_rank','past_late3f_field','past_head_count','past_corner4','official_class_label','official_class_source','class_grade_raw'):
             if key in extra:
                 runs[-1][key] = extra[key]
     runs.sort(key=lambda r:day(r['date']),reverse=True);runs=runs[:3]

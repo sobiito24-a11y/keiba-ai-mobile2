@@ -84,7 +84,7 @@ def _runs(profile, metrics, race_info):
             key: _present(run.get(key)) or MISSING
             for key in ("date", "finish", "venue", "surface", "distance", "turn", "class_raw", "race_name", "race_id")
         })
-        for key in ('finish_time','past_going','past_late3f_seconds','past_late3f_rank','past_late3f_field','past_head_count','class_grade_raw','official_class_label','official_class_source'):
+        for key in ('finish_margin','finish_time','past_going','past_late3f_seconds','past_late3f_rank','past_late3f_field','past_head_count','past_corner4','official_class_label','official_class_source','class_grade_raw','passing_order'):
             if key in run:
                 item[key] = run[key]
         index = number(run.get("time_index"))
