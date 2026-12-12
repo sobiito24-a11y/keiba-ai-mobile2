@@ -50,7 +50,7 @@ def test_normal_layout_full_field_manual_checks_and_source_nonmutation(mode, cou
     assert (rows, records, info, view) == saved
     section_order = [heading.text for heading in doc.select(
         '.overview-accordion > summary .overview-title, #lineup-workspace h2')]
-    assert section_order == ['レース展開予想', 'AI評価の見える化', '全頭予想・比較一覧']
+    assert section_order == ['全頭予想・比較一覧', 'レース展開予想', 'AI評価の見える化']
     overviews=doc.select('details.overview-accordion')
     assert [panel['id'] for panel in overviews]==['race-development','race-ability']
     assert not doc.select('#race-pickup, .pickup-card')
@@ -430,3 +430,23 @@ def test_phone_header_uses_native_sticky_without_host_scroll_translation():
     assert "if (!window.matchMedia('(max-width:700px)').matches) scheduleHeader();" in js
     assert ".explorer-table thead th{top:0!important}" in css
     assert "86svh" in css
+
+
+@pytest.mark.parametrize("mode", ["jra", "nar"])
+def test_basic_default_keeps_all_horses_and_detailed_data(mode):
+    _, _, info, view = field(mode, 12)
+    original = deepcopy(view)
+    doc = BeautifulSoup(document(view, info["race_id"]), "html.parser")
+    lineup = doc.select_one("#lineup-workspace")
+    assert lineup.select_one("#lineup-view-basic").has_attr("checked")
+    assert not lineup.select_one("#lineup-view-all").has_attr("checked")
+    assert "--basic-width:" in lineup.select_one(".explorer-table")["style"]
+    assert "--basic-mobile-width:" in lineup.select_one(".explorer-table")["style"]
+    assert len(lineup.select("tr[data-horse]")) == 12
+    assert len(lineup.select("td.col-ability")) == 12
+    assert len(lineup.select("td.col-evidence_ai_points")) == 12
+    assert lineup.select_one("th.col-run_latest")
+    assert lineup.select_one("th.col-record_venue_distance")
+    assert lineup.select_one("#lineup-sort option[value='evidence_base_mix']")
+    assert doc.select_one("#additional-evidence") and not doc.select_one("#additional-evidence").has_attr("open")
+    assert original == view
