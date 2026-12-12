@@ -112,17 +112,20 @@
   try { oldSelection = JSON.parse(sessionStorage.getItem(manualKey) || '[]'); } catch (error) {}
   const savedSelection = Array.isArray(saved.selection) ? saved.selection : oldSelection;
   const selection = new Set((Array.isArray(savedSelection) ? savedSelection : []).map(String).filter(no => horses.has(no)));
+  const layoutRevision = '2026.12.12-basic-1';
   const state = {
+    layoutRevision,
+    view: saved.layoutRevision === layoutRevision && saved.view === 'all' ? 'all' : 'basic',
     sort: specs.has(saved.sort) ? saved.sort : 'no',
     direction: saved.direction === 'desc' ? 'desc' : 'asc',
-    selectedOnly: saved.selectedOnly === true,
+    selectedOnly: saved.layoutRevision === layoutRevision && saved.selectedOnly === true,
     filters: {},
     panels: saved.panels && typeof saved.panels === 'object' ? saved.panels : {},
     openHorse: horses.has(String(saved.openHorse)) ? String(saved.openHorse) : null,
     scrollLeft: Number.isFinite(saved.scrollLeft) && saved.scrollLeft >= 0 ? saved.scrollLeft : 0,
     scrollTop: Number.isFinite(saved.scrollTop) && saved.scrollTop >= 0 ? saved.scrollTop : 0,
   };
-  if (saved.filters && typeof saved.filters === 'object') {
+  if (saved.layoutRevision === layoutRevision && saved.filters && typeof saved.filters === 'object') {
     for (const [key, filter] of Object.entries(saved.filters)) {
       if (!specs.has(key)) continue;
       try {
@@ -377,9 +380,19 @@
     choice.value = filter.choice || '';
     if (byId('column-filter-error')) byId('column-filter-error').textContent = '';
   }
+  for (const input of document.querySelectorAll('input[name="lineup-view"]')) {
+    input.checked = state.view === input.value;
+    input.addEventListener('change', () => {
+      if (!input.checked) return;
+      state.view = input.value;
+      tableScroll.scrollLeft = 0;
+      state.scrollLeft = 0;
+      refresh();
+    });
+  }
   const evaluationToggle = byId('lineup-evaluation-visible');
   if (evaluationToggle) {
-    state.evaluationVisible = saved.evaluationVisible === true;
+    state.evaluationVisible = saved.layoutRevision === layoutRevision && saved.evaluationVisible === true;
     evaluationToggle.checked = state.evaluationVisible;
     evaluationToggle.addEventListener('change', () => {
       state.evaluationVisible = evaluationToggle.checked;
