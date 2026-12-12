@@ -308,3 +308,19 @@
 .race-explorer #lineup-workspace .explorer-table{--evaluation-cut:var(--evaluation-width,0px);--evaluation-mobile-cut:var(--evaluation-mobile-width,0px);width:calc(var(--comparison-width) - var(--evaluation-cut));min-width:calc(var(--comparison-width) - var(--evaluation-cut))}
 .race-explorer #lineup-workspace:has(#lineup-evaluation-visible:checked) .explorer-table{--evaluation-cut:0px;--evaluation-mobile-cut:0px}
 @media(max-width:700px){.race-explorer #lineup-workspace .explorer-table{width:calc(var(--comparison-mobile-width) - var(--evaluation-mobile-cut));min-width:calc(var(--comparison-mobile-width) - var(--evaluation-mobile-cut))}}
+
+/* Basic comparison: factual subset, no heuristic warning colours or extra ranks.
+   Full values, filters, selections and detailed tabs remain available. */
+.race-explorer #lineup-workspace:has(#lineup-view-basic:checked) .explorer-table :is(th[data-column],tbody tr[data-horse]>td):not(:is(.col-user,.col-frame,.col-no,.col-name,.col-odds,.col-ability,.col-jockey,.col-style,.col-corner,.col-run_latest,.col-record_venue_distance)){display:none!important}
+.race-explorer #lineup-workspace:has(#lineup-view-basic:checked) .explorer-table .col-ability{display:table-cell!important}
+.race-explorer #lineup-workspace:has(#lineup-view-basic:checked) .explorer-table{width:var(--basic-width);min-width:var(--basic-width)}
+.race-explorer #lineup-workspace:has(#lineup-view-basic:checked) .lineup-evaluation-toggle{display:none}
+.race-explorer #lineup-workspace:has(#lineup-view-basic:checked) .explorer-table tbody tr[data-horse]>td:is(.focus-caution,.focus-info,.focus-positive){background:inherit!important;box-shadow:none!important}
+.race-explorer #lineup-workspace:has(#lineup-view-basic:checked) .run-review-flag{display:none!important}
+.race-explorer #lineup-workspace:has(#lineup-view-basic:checked) .display-focus-legend{display:none}
+.race-explorer .basic-detail-panel{margin:8px 0;padding:8px;border:1px solid #b7c9d7;border-radius:6px}
+.race-explorer .basic-detail-panel>summary{font-weight:600;cursor:pointer}
+@media(max-width:700px){.race-explorer #lineup-workspace:has(#lineup-view-basic:checked) .explorer-table{width:var(--basic-mobile-width);min-width:var(--basic-mobile-width)}}
+.race-explorer #lineup-workspace .lineup-view-tabs{display:flex;gap:8px;border:0;padding:4px 0;min-width:0}
+.race-explorer #lineup-workspace .lineup-view-tabs label{display:inline-flex;align-items:center;gap:3px}
+
