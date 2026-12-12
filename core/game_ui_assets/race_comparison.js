@@ -112,7 +112,7 @@
   try { oldSelection = JSON.parse(sessionStorage.getItem(manualKey) || '[]'); } catch (error) {}
   const savedSelection = Array.isArray(saved.selection) ? saved.selection : oldSelection;
   const selection = new Set((Array.isArray(savedSelection) ? savedSelection : []).map(String).filter(no => horses.has(no)));
-  const layoutRevision = '2026.12.12-basic-1';
+  const layoutRevision = '2026.12.12-gauge-1';
   const state = {
     layoutRevision,
     view: saved.layoutRevision === layoutRevision && saved.view === 'all' ? 'all' : 'basic',
