@@ -121,7 +121,7 @@ def columns(view):
         result.append(_spec("nar_form_reason", "前走参考根拠", "text", table_hidden=True))
         result.append(_spec("nar_form_flag", "前走再確認材料", "text", table_hidden=True))
     for key, label in (("star", "同場同距離指数"), ("away", "別場同距離指数")):
-        if any(_number(condition_cell(_mapping(horse), key).get("value")) is not None for horse in view or ()):
+        if key == "star" or any(_number(condition_cell(_mapping(horse), key).get("value")) is not None for horse in view or ()):
             result.extend((_spec(key, label, "number", rank_key=key + "_rank"),
                            _spec(key + "_rank", label + "順位", "rank", table_hidden=True)))
     result.extend([
@@ -131,6 +131,7 @@ def columns(view):
         _spec("maximum", "★最高指数", "number"),
         _spec("style", "想定脚質", "text"),
         _spec("corner", "4角想定", "rank"),
+        _spec("layoff_history", "休み明け実績（70日以上）", "text"),
         _spec("rest_days", "前走間隔", "number", unit="日"),
     ])
     if jra:
@@ -139,6 +140,8 @@ def columns(view):
         _spec("weight", "今回斤量", "number", unit="kg"),
         _spec("weight_delta", "前走比", "number", unit="kg"),
         _spec("jockey_change", "騎手変更", "text"),
+        _spec("saved_body_weight", "馬体重・連対時範囲", "text"),
+        _spec("prior_class_context", "前走歴・会場/クラス", "text"),
         _spec("record_venue", "同競馬場実績", "text"),
         _spec("record_distance", "同距離実績", "text"),
         _spec("record_venue_distance", "同競馬場・同距離実績", "text"),
@@ -186,7 +189,7 @@ def _reference_score(horse):
 
 def _record_text(facts):
     raw = facts.get("condition_records")
-    return {item.get("key"): _text(item.get("text")) for item in raw
+    return {item.get("key"): _text(item.get("counts_text") or item.get("text")) for item in raw
             if isinstance(item, Mapping) and isinstance(item.get("key"), str)} if isinstance(raw, (list, tuple)) else {}
 
 
@@ -278,9 +281,12 @@ def records(view, *, detail=False):
             weight=current_weight if current_weight is not None and current_weight > 0 else None,
             weight_delta=_number(facts.get("weight_delta")),
             jockey_change=_text(facts.get("jockey_change")),
+            layoff_history=_text(_mapping(facts.get("decision_evidence")).get("layoff_history")),
+            prior_class_context=_text(_mapping(facts.get("decision_evidence")).get("prior_class_context")),
             record_venue=condition.get("venue"),
             record_distance=condition.get("surface_distance"),
             record_venue_distance=condition.get("venue_distance"), materials=materials,
+            saved_body_weight=_text(_mapping(facts.get("decision_evidence")).get("saved_body_weight_label")),
             rest_label=_text(facts.get("rest_label")),
             weight_label=_text(facts.get("weight_label")),
             weight_delta_label=_text(facts.get("weight_delta_label")),
@@ -306,7 +312,7 @@ def records(view, *, detail=False):
             if horse.get("mode") == "nar":
                 item[key + "_class"], item[key + "_class_source"] = display_class(run)
             else:
-                item[key + "_class"], item[key + "_class_source"] = None, None
+                item[key + "_class"], item[key + "_class_source"] = _text(run.get("class_raw")), None
             item[key + "_finish"] = _past_finish(run.get("finish"))
 
             item[key + "_is_maximum"] = run.get("is_maximum") is True and item[key] is not None

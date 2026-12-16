@@ -83,7 +83,7 @@ def _cell(horse, cells, key):
         source = cells.get(key+'_class_source')
         title = ' title="'+plain(source)+'"' if source else ''
         history_line = ('<small class="run-finish-class"><span class="run-finish">着順 '+value(cells.get(key+'_finish'))+'</span> '
-                        '<span class="run-class"'+title+'>クラス '+value(cls)+'</span></small>') if horse.get('mode') == 'nar' else ''
+                        '<span class="run-class"'+title+'>クラス '+value(cls)+'</span></small>') if cls or cells.get(key+'_finish') else ''
         # Only dated, horse-matched pre-race Data24 text; AI-generated text
         # must not be mistaken for a newspaper short review.
         note_html = ('<small class="run-short-review">短評：'+value(note)+'</small>') if note else ''
@@ -94,13 +94,15 @@ def _cell(horse, cells, key):
         return '<b class="metric-number">'+value(item)+'倍</b>' if item is not None else '<span class="missing-cell">'+('取消・除外' if cells.get('withdrawn') is True else '未取得')+'</span>'
     if key == 'popularity':
         return value(item)+'番人気' if item is not None else '<span class="missing-cell">未取得</span>'
+    if key in ('prior_class_context', 'saved_body_weight') and item:
+        return ''.join('<small>'+value(part)+'</small>' for part in str(item).split('／'))
     if key == 'rest_days':
         return value(cells.get('rest_label'))+('<small>'+value(item)+'日</small>' if item is not None else '')
     if key == 'weight':
         return value(item)+'kg' if item is not None else '<span class="missing-cell">未取得</span>'
     if key == 'weight_delta':
         return value(cells.get('weight_delta_label'))
-    if key.startswith('record_') or key == 'materials':
+    if key.startswith('record_') or key in ('materials', 'layoff_history', 'saved_body_weight', 'prior_class_context'):
         return '<span class="comparison-snippet">'+value(item)+'</span>'
     if item is None:
         return '<span class="missing-cell">未取得</span>'
@@ -133,6 +135,8 @@ def lineup_html(view):
                          run_latest=108, jockey_change=128, record_venue=156,
                          record_distance=156, record_venue_distance=156, materials=176)
     widths['reference_score'] = 120
+    widths.update(star=104, layoff_history=158, prior_class_context=205, saved_body_weight=180)
+    mobile_widths.update(star=82, layoff_history=132, prior_class_context=162, saved_body_weight=144)
     # Evaluation columns stay in the DOM and sort/filter schema, but start hidden.
     evaluation_keys = frozenset(('ability', 'evidence_ai_points', 'evidence_formal_rank', 'evidence_base_mix'))
     evaluation_width = sum(widths.get(spec['key'], 88) for spec in shown_schema if spec['key'] in evaluation_keys)
@@ -141,7 +145,7 @@ def lineup_html(view):
     mobile_width = sum(mobile_widths.get(spec['key'], 72) for spec in shown_schema)
     # Compact view is presentation only; keep all columns and their sort/filter data.
     gauge_source, gauge_html = ability_gauges(cells)
-    basic_keys = frozenset(("user", "frame", "no", "name", "odds", "jockey", "style", "corner", "run_latest", "record_venue_distance"))
+    basic_keys = frozenset(("user", "frame", "no", "name", "odds", "jockey", "style", "corner", "run_latest", "record_venue_distance", "star", "saved_body_weight", "layoff_history", "prior_class_context"))
     basic_width = sum(widths.get(spec['key'], 88) for spec in shown_schema if spec['key'] in basic_keys)
     basic_mobile_width = sum(mobile_widths.get(spec['key'], 72) for spec in shown_schema if spec['key'] in basic_keys)
     headers = []
