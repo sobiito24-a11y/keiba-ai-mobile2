@@ -156,7 +156,7 @@ def test_missing_malformed_display_substructures_stay_renderable_and_uninvented(
     assert item["name"]=="</script>保存馬"  # Escaping belongs to HTML/JSON renderer.
     assert all(item[key] is None for key in ("score","ability","distance","maximum","run_old","record_venue","training"))
     assert h==before
-    assert records([])=={} and len(columns([]))==38
+    assert records([])=={} and len(columns([]))==43
     assert any(s["key"] == "independent_ai_rank" and s["table_hidden"] for s in columns([]))
 
 

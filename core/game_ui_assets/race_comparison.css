@@ -311,7 +311,7 @@
 
 /* Basic comparison: factual subset, no heuristic warning colours or extra ranks.
    Full values, filters, selections and detailed tabs remain available. */
-.race-explorer #lineup-workspace:has(#lineup-view-basic:checked) .explorer-table :is(th[data-column],tbody tr[data-horse]>td):not(:is(.col-user,.col-frame,.col-no,.col-name,.col-odds,.col-jockey,.col-style,.col-corner,.col-run_latest,.col-record_venue_distance)){display:none!important}
+.race-explorer #lineup-workspace:has(#lineup-view-basic:checked) .explorer-table :is(th[data-column],tbody tr[data-horse]>td):not(:is(.col-user,.col-frame,.col-no,.col-name,.col-odds,.col-jockey,.col-style,.col-corner,.col-run_latest,.col-record_venue_distance,.col-star,.col-saved_body_weight,.col-layoff_history,.col-prior_class_context)){display:none!important}
 .race-explorer #lineup-workspace:has(#lineup-view-basic:checked) .explorer-table{width:var(--basic-width);min-width:var(--basic-width)}
 .race-explorer #lineup-workspace:has(#lineup-view-basic:checked) .lineup-evaluation-toggle{display:none}
 .race-explorer #lineup-workspace:has(#lineup-view-basic:checked) .explorer-table tbody tr[data-horse]>td:is(.focus-caution,.focus-info,.focus-positive){background:inherit!important;box-shadow:none!important}

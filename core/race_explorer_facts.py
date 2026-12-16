@@ -10,6 +10,7 @@ from datetime import timedelta
 import re
 
 from .candidate_profile import day
+from .decision_evidence import project as decision_evidence
 from .past_race_date import history_date
 from .condition_fit import _distance_int, _venue_key
 from .final_candidate_metrics import project as candidate_metrics
@@ -202,6 +203,7 @@ def _records(current, runs):
     records = []
     for key, required, label in specs:
         starts = top3 = unknown = 0
+        counts = [0, 0, 0, 0]
         for run in runs:
             if _present(run.get("date")) == "":
                 unknown += 1
@@ -221,13 +223,20 @@ def _records(current, runs):
                 continue
             starts += 1
             top3 += isinstance(finish, int) and finish <= 3
+            counts[finish - 1 if isinstance(finish, int) and 1 <= finish <= 3 else 3] += 1
         detail = (f"{label}：{starts}戦{top3}回3着以内（近3走の範囲）"
                   if all(current.get(k) for k in required)
                   else f"{label}：未取得（今回条件未取得・近3走の範囲）")
         if unknown:
             detail += f"・未確認{unknown}走"
+        breakdown = (f"{label}：{'-'.join(map(str, counts))}（{starts}走・近3走）"
+                     if starts else f"{label}：近3走内の確認実績なし")
+        if not all(current.get(k) for k in required):
+            breakdown = f"{label}：今回条件未取得"
+        elif unknown:
+            breakdown += f"・未確認{unknown}走"
         records.append(dict(key=key, label=label, starts=starts, top3=top3,
-                            unknown=unknown, scope=SCOPE, text=detail))
+                            unknown=unknown, scope=SCOPE, text=detail, counts=counts, counts_text=breakdown))
     return records
 
 
@@ -300,6 +309,7 @@ def project(horse, source=None, race_info=None):
             _present(profile.get("state_reason"))) if value)
     return dict(current_condition=current, rest_days=rest_days, rest_label=rest_label, rest_status=rest_status,
                 rest_definition=REST_DEFINITION,
+                decision_evidence=decision_evidence(source, runs, _first(race_info, ("race_date", "date", "開催日"))),
                 current_jockey=current_jockey, previous_jockey=previous_jockey,
                 jockey_status=jockey_status, jockey_change=jockey_change,
                 current_weight=current_weight, previous_weight=previous_weight,
