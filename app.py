@@ -1832,6 +1832,8 @@ def render_game_prediction(result):
     with st.expander("勝率・3着内率 × 直前オッズ（研究／購入価値は未検証）", expanded=False):
         from core.race_value_research_ui import render as render_value_research
         render_value_research(result)
+    from core.prestart_display import attach as attach_win_reference
+    view = attach_win_reference(view, (result.debug_info or {}).get("independent_ai_v3"), race_id=rid)
     from core.paper_betting_ui import current_decision
     from core.game_race_ui import decision_view
     buying_view = decision_view(view)

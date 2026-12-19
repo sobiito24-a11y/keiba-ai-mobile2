@@ -6,6 +6,7 @@ from .final_candidate_selection import formal_score
 from .race_explorer_common import comparison_index_html, number_badge, plain, value
 from .race_explorer_cards import detail_html, pickup_html
 from .race_explorer_columns import columns, records
+from .prestart_display import win_line, win_legend, review_html, KEY as WIN_REFERENCE_KEY
 from .class_margin_comparison import panel_html as class_margin_html
 from .course_evidence_comparison import course_html, live_projection, evidence_cell, evidence_tabs, horse_evidence_html
 from .race_explorer_visuals import ability_html, development_html, ai_score_html
@@ -56,7 +57,7 @@ def _cell(horse, cells, key):
         return number_badge(horse)
     if key == 'name':
         no = plain(horse.get('no'))
-        return '<button type="button" class="horse-select" data-horse-open="'+no+'" aria-expanded="false" aria-controls="horse-detail-'+no+'"><span class="horse-name-age"><strong>'+value(item)+'</strong><span class="horse-age" title="性齢">'+value(cells.get('age'), '―')+'</span></span>'+cells.get('_ability_gauge_html','')+'</button>'
+        return '<button type="button" class="horse-select" data-horse-open="'+no+'" aria-expanded="false" aria-controls="horse-detail-'+no+'"><span class="horse-name-age"><strong>'+value(item)+'</strong><span class="horse-age" title="性齢">'+value(cells.get('age'), '―')+'</span></span>'+cells.get('_ability_gauge_html','')+win_line(horse, bool(cells.get('withdrawn')) )+'</button>'
     if key in ('score', 'ability', 'distance', 'course', 'star', 'away'):
         rank_key = 'rank' if key == 'score' else key + '_rank'
         return comparison_index_html(item, cells.get(rank_key))
@@ -122,6 +123,8 @@ def lineup_html(view):
     from .race_condition_index_display import restore_display_indices
     view = restore_display_indices(view)
     schema, cells = live_projection(view, columns(view), records(view))
+    if any(row.get("withdrawn") for row in cells.values()):
+        view = [dict(h, **{WIN_REFERENCE_KEY: None}) if WIN_REFERENCE_KEY in h else h for h in view]
     shown_schema = [spec for spec in schema if not spec.get('table_hidden')]
     widths = dict(user=42, frame=36, no=44, name=190, jockey=85, score=120, nar_form_rank=115, research_sabcd=108, frozen_review=128, career_course=142,
                   rank=70, popularity=70, style=70, corner=70, training=60,
@@ -172,7 +175,7 @@ def lineup_html(view):
                         '未校正で実測確率ではありません。未取得は旧評価で代用しません。正式順位・純能力・印・買い目は不変。</p>')
     return ('<section class="lineup-workspace" id="lineup-workspace"><div class="explorer-section-heading"><div><span class="eyebrow">COMPARE ALL RUNNERS</span><h2>全頭予想・比較一覧</h2></div><span class="count">全'+str(len(view))+'頭</span></div>'
             '<p class="help">自分の✓は何頭でも選べます。予測・保存・買い目には反映しません。列見出しで並び替え、馬名から詳細を開けます。</p>'
-            +nar_help+independent_help+
+            +nar_help+independent_help+win_legend(view)+review_html(view, basis="independent")+
             '<div class="lineup-toolbar"><label>表示 <select id="lineup-filter"><option value="all">全頭表示</option><option value="selected">自分の✓だけ表示</option></select></label>'
             '<label>並び順 <select id="lineup-sort">'+_options(schema, 'no')+'</select></label>'
             '<label>方向 <select id="lineup-direction"><option value="asc">昇順</option><option value="desc">降順</option></select></label>'
