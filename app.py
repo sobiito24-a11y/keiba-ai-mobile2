@@ -1837,6 +1837,13 @@ def render_game_prediction(result):
     from core.paper_betting_ui import current_decision
     from core.game_race_ui import decision_view
     buying_view = decision_view(view)
+    try:
+        from core.win_evidence.capture import display_observation
+        if not getattr(result, "_win_evidence_display", None):
+            result._win_evidence_display = display_observation(
+                view, (result.debug_info or {}).get("independent_ai_v3") or {}, rid, surface="mobile")
+    except Exception:
+        pass
     render_component(view, rid, current_decision(result,buying_view))
     from core.paper_betting_ui import render as render_paper_betting
     with st.expander("馬券判断の記録・結果照合（研究機能）", expanded=False):
