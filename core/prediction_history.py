@@ -152,6 +152,28 @@ def build_prediction_snapshot(result: PredictionResult, investment_decision: Any
         if item:
             horse.setdefault('prediction', {})['mark'] = item['mark']
             horse['resolved_mark'] = item
+    # Mobile exports share the same frozen research algorithm. First capture is
+    # retained on this result instance, never refreshed when the user reopens it.
+    try:
+        from .win_evidence.capture import KEY, DISPLAY_KEY, capture, matches_observation
+        p = payload.get("independent_ai_v3") or {}
+        record = getattr(result, "_win_evidence_shadow", None)
+        if record is None:
+            ready = _json_ready(payload)
+            race = dict(race_id=str(race_info["race_id"]), race_mode=race_type,
+                        date=race_info["date"], distance=race_info["distance"], surface=race_info["surface"],
+                        horses=[dict(horse_no=h["horse_no"], horse_name=h["horse_name"],
+                                     odds_at_prediction=h.get("odds")) for h in ready["horses"]],
+                        mobile_snapshot=ready)
+            record = capture(race)
+            result._win_evidence_shadow = record
+        payload[KEY] = record
+        observation = getattr(result, "_win_evidence_display", None)
+        if matches_observation(observation, p, race_info["race_id"]):
+            payload[DISPLAY_KEY] = observation
+    except Exception:
+        # A research failure cannot block the user's ordinary export.
+        pass
     return payload
 
 
