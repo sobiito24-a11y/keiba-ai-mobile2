@@ -1795,6 +1795,8 @@ def render_game_prediction(result):
     view = build_view(rows, records, sources, result.race_mode, result.race_info, saved_materials(result), frames)
     from core.class_margin_newspaper import overlay as overlay_class_margin
     view = overlay_class_margin(view, result, rid)
+    from core.pedigree_reference import render as render_pedigree
+    render_pedigree(st, result, view, rid)
     if result_race_mode(result) == "nar":
         # The game-style all-runner explorer is the actual main UI.
         # Show the independent past-form rank here, not only in an unused legacy screen.
