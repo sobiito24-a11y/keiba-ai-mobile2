@@ -610,6 +610,9 @@ class HtmlFetchError(RuntimeError):
         self.failures = failures
 
 
+DISPLAY_RELEASE = "2026.12.21-nar-pedigree-1"
+
+
 def main() -> None:
     st.markdown(MOBILE_CSS, unsafe_allow_html=True)
     from core.game_race_ui import theme_css
@@ -1781,7 +1784,9 @@ def render_game_prediction(result):
     sources = result.overall_table.to_dict("records") if result.overall_table is not None else []
     rid = race_id(result)
     names = {r['馬番 / 馬名'].partition(' ')[0]: r['馬番 / 馬名'].partition(' ')[2] for r in records}
-    frames, audit = uploaded_frames(st.session_state, rid, names)
+    newspaper_pedigree = ({} if result.race_mode == "nar" and not
+                          getattr(result, "_prediction_practice_context", None) else None)
+    frames, audit = uploaded_frames(st.session_state, rid, names, pedigree=newspaper_pedigree)
     if st.session_state.get("game_ui_debug", False) and rows and any(frame_number(h) is None for h in rows):
         with st.expander("枠番の新聞HTML照合", expanded=False):
             st.caption("保存データに枠番がない場合、同じレースの競馬新聞HTMLを照合します。予想と保存データは変更しません。")
@@ -1844,13 +1849,9 @@ def render_game_prediction(result):
                 view, (result.debug_info or {}).get("independent_ai_v3") or {}, rid, surface="mobile")
     except Exception:
         pass
-    render_component(view, rid, current_decision(result,buying_view))
-    if not getattr(result, "_prediction_practice_context", None):
-        try:
-            from core.pedigree_reference import render as render_pedigree
-            render_pedigree(st, result, view, rid)
-        except Exception:
-            st.warning("血統欄を表示できません。通常の予想はそのまま利用できます。")
+    from core.pedigree_reference import display_view
+    comparison_view = display_view(st, result, view, rid, newspaper_pedigree)
+    render_component(comparison_view, rid, current_decision(result,buying_view))
     from core.paper_betting_ui import render as render_paper_betting
     with st.expander("馬券判断の記録・結果照合（研究機能）", expanded=False):
         render_paper_betting(result, buying_view)
