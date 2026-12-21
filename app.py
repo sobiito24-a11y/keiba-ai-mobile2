@@ -1795,8 +1795,6 @@ def render_game_prediction(result):
     view = build_view(rows, records, sources, result.race_mode, result.race_info, saved_materials(result), frames)
     from core.class_margin_newspaper import overlay as overlay_class_margin
     view = overlay_class_margin(view, result, rid)
-    from core.pedigree_reference import render as render_pedigree
-    render_pedigree(st, result, view, rid)
     if result_race_mode(result) == "nar":
         # The game-style all-runner explorer is the actual main UI.
         # Show the independent past-form rank here, not only in an unused legacy screen.
@@ -1847,6 +1845,12 @@ def render_game_prediction(result):
     except Exception:
         pass
     render_component(view, rid, current_decision(result,buying_view))
+    if not getattr(result, "_prediction_practice_context", None):
+        try:
+            from core.pedigree_reference import render as render_pedigree
+            render_pedigree(st, result, view, rid)
+        except Exception:
+            st.warning("血統欄を表示できません。通常の予想はそのまま利用できます。")
     from core.paper_betting_ui import render as render_paper_betting
     with st.expander("馬券判断の記録・結果照合（研究機能）", expanded=False):
         render_paper_betting(result, buying_view)
