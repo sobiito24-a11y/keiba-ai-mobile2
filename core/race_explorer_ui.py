@@ -1,5 +1,6 @@
 """Normal A comparison workspace: typed table cells and browser-only controls."""
 import json
+from .pedigree_reference import comparison_panel
 
 from .prediction_table_ui import number
 from .final_candidate_selection import formal_score
@@ -185,6 +186,7 @@ def lineup_html(view):
             '<label><input type="radio" name="lineup-view" id="lineup-view-basic" value="basic" checked><span>基本</span></label>'
             '<label><input type="radio" name="lineup-view" id="lineup-view-all" value="all"><span>全項目</span></label>'
             '</fieldset>'
+            +comparison_panel(view)+
             '<details class="column-filters" id="lineup-filters" data-persist-panel><summary>列で絞り込む <span id="filter-count">条件なし</span></summary><div class="column-filter-editor">'
             '<label>対象列 <select id="filter-column">'+_options(schema)+'</select></label>'
             '<label>取得状況 <select id="filter-presence"><option value="all">すべて</option><option value="known">取得済み</option><option value="missing">未取得のみ</option></select></label>'
