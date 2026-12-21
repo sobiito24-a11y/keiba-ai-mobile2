@@ -610,7 +610,7 @@ class HtmlFetchError(RuntimeError):
         self.failures = failures
 
 
-DISPLAY_RELEASE = "2026.12.21-nar-pedigree-1"
+DISPLAY_RELEASE = "2026.12.21-nar-pedigree-2"
 
 
 def main() -> None:

@@ -3,7 +3,7 @@
 import importlib
 import app
 
-if getattr(app, "DISPLAY_RELEASE", None) != "2026.12.21-nar-pedigree-1":
+if getattr(app, "DISPLAY_RELEASE", None) != "2026.12.21-nar-pedigree-2":
     importlib.invalidate_caches()
     for module in ("prestart_display", "pedigree_fit", "nar_blood", "pedigree_reference",
                    "game_ui_frames", "game_ui_uploads", "race_explorer_ui", "game_race_ui"):
