@@ -259,6 +259,10 @@ def live_projection(view, schema, cells):
         row.update(evidence(horse,row))
     for no, score in reference_scores(view, rows).items():
         rows[no][SORT_KEYS[3]] = score
+    if view and all(h.get("e_rank") for h in view):
+        visible.append(dict(key="e_rank", label="AI評価順", type="rank", table_hidden=True))
+        for h in view:
+            rows[str(h["no"])]["e_rank"] = h["e_rank"]
     return visible,rows
 
 def evidence_cell(row,key):
