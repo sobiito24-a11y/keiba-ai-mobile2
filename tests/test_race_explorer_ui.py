@@ -509,3 +509,12 @@ def test_no_strength_badges_in_lineup(mode):
     assert len(rows) == len(view)
     assert not doc.select(".runner-strengths, .runner-strength-key, .runner-strengths-pair")
     assert view == before
+
+
+def test_regional_lineup_without_central_module(monkeypatch):
+    import sys
+    _, _, info, view = field("nar", 11)
+    monkeypatch.setitem(sys.modules, "core.runner_strengths", None)
+    doc = BeautifulSoup(document(view, info["race_id"]), "html.parser")
+    assert len(doc.select("#lineup-workspace .explorer-table tbody tr[data-horse]")) == 11
+    assert not doc.select(".runner-strengths")
