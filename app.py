@@ -1851,6 +1851,8 @@ def render_game_prediction(result):
     if result.race_mode == "jra":
         from core.pedigree_reference import display_view
         comparison_view = display_view(st, result, view, rid)
+        from core.runner_strengths import mobile_e
+        comparison_view = mobile_e(comparison_view, by, (result.debug_info or {}).get("independent_ai_v3"))
     render_component(comparison_view, rid, current_decision(result,buying_view))
     from core.paper_betting_ui import render as render_paper_betting
     with st.expander("馬券判断の記録・結果照合（研究機能）", expanded=False):
