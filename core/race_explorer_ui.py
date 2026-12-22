@@ -113,7 +113,7 @@ def _cell(horse, cells, key):
 def _options(schema, first=None):
     # The sort menu is deliberately compact; all other visible columns
     # remain sortable through their headers, and filters remain unchanged.
-    priority = (first, 'ability', 'ability_rank', 'evidence_formal_rank', 'evidence_ai_points', 'evidence_base_mix', 'corner', 'evidence_late_count', 'evidence_clock') if first else ()
+    priority = (first, 'e_rank', 'ability', 'ability_rank', 'evidence_formal_rank', 'evidence_ai_points', 'evidence_base_mix', 'corner', 'evidence_late_count', 'evidence_clock') if first else ()
     ordered = [spec for key in priority for spec in schema if spec['key'] == key] if first else schema
     return ''.join('<option value="'+plain(spec['key'])+'">'+plain('SABCD順' if first and spec['key'] == 'research_sabcd' else spec['label'])+'</option>' for spec in ordered)
 
@@ -136,7 +136,6 @@ def lineup_html(view):
                          run_latest=108, jockey_change=128, record_venue=156,
                          record_distance=156, record_venue_distance=156, materials=176)
     widths['reference_score'] = 120
-    widths['odds'] = mobile_widths['odds'] = 160
     # Evaluation columns stay in the DOM and sort/filter schema, but start hidden.
     evaluation_keys = frozenset(('ability', 'evidence_ai_points', 'evidence_formal_rank', 'evidence_base_mix'))
     evaluation_width = sum(widths.get(spec['key'], 88) for spec in shown_schema if spec['key'] in evaluation_keys)
@@ -145,17 +144,18 @@ def lineup_html(view):
     mobile_width = sum(mobile_widths.get(spec['key'], 72) for spec in shown_schema)
     # Compact view is presentation only; keep all columns and their sort/filter data.
     gauge_source, gauge_html = ability_gauges(cells)
+    if view and view[0].get("e_rank"):
+        gauge_html = {str(h["no"]): f'<strong style="display:block">AI {int(h["e_rank"])}番手</strong>' for h in view}
+        gauge_source = "中央E方式のAI評価順"
     basic_keys = frozenset(("user", "frame", "no", "name", "odds", "jockey", "style", "corner", "run_latest", "record_venue_distance"))
     basic_width = sum(widths.get(spec['key'], 88) for spec in shown_schema if spec['key'] in basic_keys)
     basic_mobile_width = sum(mobile_widths.get(spec['key'], 72) for spec in shown_schema if spec['key'] in basic_keys)
-    from .runner_strengths import badges, LEGEND, beside
-    strengths = badges(view, cells)
+    from .runner_strengths import notice
     headers = []
     for spec in shown_schema:
         key, label = spec['key'], spec['label']
         cls = 'col-'+key+(' col-number' if key == 'no' else '')
-        size = ' style="width:160px;min-width:160px"' if key == 'odds' else ''
-        headers.append('<th scope="col"'+size+' class="'+cls+'" data-column="'+key+'" aria-sort="none"><button type="button" class="column-sort" data-column-sort="'+key+'" aria-label="'+plain(label)+'で並び替え"><span class="column-label">'+plain(label)+'</span></button><button type="button" class="column-filter" data-column-filter="'+key+'" aria-label="'+plain(label)+'で絞り込む" title="'+plain(label)+'で絞り込む"></button></th>')
+        headers.append('<th scope="col" class="'+cls+'" data-column="'+key+'" aria-sort="none"><button type="button" class="column-sort" data-column-sort="'+key+'" aria-label="'+plain(label)+'で並び替え"><span class="column-label">'+plain(label)+'</span></button><button type="button" class="column-filter" data-column-filter="'+key+'" aria-label="'+plain(label)+'で絞り込む" title="'+plain(label)+'で絞り込む"></button></th>')
     rows = []
     for horse in sorted(view, key=lambda h: (number(h.get('no')) is None, number(h.get('no')) or 0)):
         no = str(horse.get('no', ''))
@@ -170,8 +170,6 @@ def lineup_html(view):
                        if key == 'research_sabcd' and row.get(key) else
                        str(row.get(key) if row.get(key) is not None else '未取得'))
             body = _cell(horse, row, key)
-            if key == 'odds':
-                body = beside(body, strengths.get(no, ''))
             content.append('<td class="'+cls+'" data-label="'+plain(spec['label'])+'" title="'+plain(tooltip)+'">'+body+'</td>')
         rows.append('<tr data-row="'+plain(no)+'" data-horse="'+plain(no)+'">'+''.join(content)+'</tr>')
     nar_help = ('<p class="help">NAR前走参考順位は過去走・4角による研究用の全頭参考順位。'
@@ -201,8 +199,8 @@ def lineup_html(view):
             '<button type="button" id="add-column-filter">この条件を適用</button><button type="button" id="clear-column-filters">絞り込み全解除</button></div><p id="column-filter-error" role="status" aria-live="polite"></p>'
             '<p class="help">複数の列を組み合わせられます。間隔は日数、過去走は指数範囲と開催条件で指定できます。未取得は並び順にかかわらず末尾です。</p></details>'
             '<div id="active-column-filters" aria-label="適用中の絞り込み"></div>'
-            '<p class="horse-gauge-legend">馬名下のゲージ：<strong>'+plain(gauge_source)+'</strong>（全頭共通尺度・確率ではありません）</p>'
-            +(LEGEND if strengths else '')+
+            '<p class="horse-gauge-legend">馬名下：<strong>'+plain(gauge_source)+'</strong>（全頭共通尺度・確率ではありません）</p>'
+            +notice(view)+
             '<p id="lineup-empty" class="no-data" hidden>条件に合う馬がいません。絞り込みを解除するか、全頭表示に切り替えてください。</p>'
             '<div class="table-scroll explorer-table-scroll" tabindex="0" aria-label="全頭比較・縦横スクロール"><table class="explorer-table" style="--comparison-width:'+str(table_width)+'px;--comparison-mobile-width:'+str(mobile_width)+'px;--evaluation-width:'+str(evaluation_width)+'px;--evaluation-mobile-width:'+str(evaluation_mobile_width)+'px;--basic-width:'+str(basic_width)+'px;--basic-mobile-width:'+str(basic_mobile_width)+'px"><thead><tr>'+''.join(headers)+'</tr></thead><tbody>'+''.join(rows)+'</tbody></table></div>'
             '<p class="help">下段は各指数の順位です。上位3位の記号は各指数の順位表示で、総合評価や印ではありません。過去走は3走前 → 2走前 → 前走。★は保存された最高指数との一致です。</p></section>')
