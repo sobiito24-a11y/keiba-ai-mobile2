@@ -501,14 +501,11 @@ def test_name_gauge_no_rank_keeps_manual_selection(mode):
 
 
 @pytest.mark.parametrize("mode", ["jra", "nar"])
-def test_strengths_share_side_cell_without_extending_horse_name(mode):
+def test_no_strength_badges_in_lineup(mode):
     _, _, info, view = field(mode, 6)
     before = deepcopy(view)
     doc = BeautifulSoup(document(view, info["race_id"]), "html.parser")
     rows = doc.select("#lineup-workspace .explorer-table tbody tr[data-horse]")
     assert len(rows) == len(view)
-    anchor = "odds"
-    for row in rows:
-        assert not row.select(".col-name .runner-strengths")
-        assert len(row.select(f".col-{anchor} .runner-strengths-pair .runner-strengths b")) == 4
+    assert not doc.select(".runner-strengths, .runner-strength-key, .runner-strengths-pair")
     assert view == before
