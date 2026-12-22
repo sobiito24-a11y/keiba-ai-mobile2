@@ -150,7 +150,14 @@ def lineup_html(view):
     basic_keys = frozenset(("user", "frame", "no", "name", "odds", "jockey", "style", "corner", "run_latest", "record_venue_distance"))
     basic_width = sum(widths.get(spec['key'], 88) for spec in shown_schema if spec['key'] in basic_keys)
     basic_mobile_width = sum(mobile_widths.get(spec['key'], 72) for spec in shown_schema if spec['key'] in basic_keys)
-    from .runner_strengths import notice
+    # Never require the JRA-only notice module for a regional field.
+    central_note = ""
+    if view and view[0].get("mode") == "jra":
+        try:
+            from .runner_strengths import notice
+            central_note = notice(view)
+        except (ImportError, AttributeError, KeyError, TypeError, ValueError):
+            central_note = '<p class="help">中央の本命候補の案内を表示できません。</p>'
     headers = []
     for spec in shown_schema:
         key, label = spec['key'], spec['label']
@@ -200,7 +207,7 @@ def lineup_html(view):
             '<p class="help">複数の列を組み合わせられます。間隔は日数、過去走は指数範囲と開催条件で指定できます。未取得は並び順にかかわらず末尾です。</p></details>'
             '<div id="active-column-filters" aria-label="適用中の絞り込み"></div>'
             '<p class="horse-gauge-legend">馬名下：<strong>'+plain(gauge_source)+'</strong>（全頭共通尺度・確率ではありません）</p>'
-            +notice(view)+
+            +central_note+
             '<p id="lineup-empty" class="no-data" hidden>条件に合う馬がいません。絞り込みを解除するか、全頭表示に切り替えてください。</p>'
             '<div class="table-scroll explorer-table-scroll" tabindex="0" aria-label="全頭比較・縦横スクロール"><table class="explorer-table" style="--comparison-width:'+str(table_width)+'px;--comparison-mobile-width:'+str(mobile_width)+'px;--evaluation-width:'+str(evaluation_width)+'px;--evaluation-mobile-width:'+str(evaluation_mobile_width)+'px;--basic-width:'+str(basic_width)+'px;--basic-mobile-width:'+str(basic_mobile_width)+'px"><thead><tr>'+''.join(headers)+'</tr></thead><tbody>'+''.join(rows)+'</tbody></table></div>'
             '<p class="help">下段は各指数の順位です。上位3位の記号は各指数の順位表示で、総合評価や印ではありません。過去走は3走前 → 2走前 → 前走。★は保存された最高指数との一致です。</p></section>')
