@@ -136,6 +136,7 @@ def lineup_html(view):
                          run_latest=108, jockey_change=128, record_venue=156,
                          record_distance=156, record_venue_distance=156, materials=176)
     widths['reference_score'] = 120
+    widths['odds'] = mobile_widths['odds'] = 160
     # Evaluation columns stay in the DOM and sort/filter schema, but start hidden.
     evaluation_keys = frozenset(('ability', 'evidence_ai_points', 'evidence_formal_rank', 'evidence_base_mix'))
     evaluation_width = sum(widths.get(spec['key'], 88) for spec in shown_schema if spec['key'] in evaluation_keys)
@@ -147,13 +148,14 @@ def lineup_html(view):
     basic_keys = frozenset(("user", "frame", "no", "name", "odds", "jockey", "style", "corner", "run_latest", "record_venue_distance"))
     basic_width = sum(widths.get(spec['key'], 88) for spec in shown_schema if spec['key'] in basic_keys)
     basic_mobile_width = sum(mobile_widths.get(spec['key'], 72) for spec in shown_schema if spec['key'] in basic_keys)
-    from .runner_strengths import badges, LEGEND
+    from .runner_strengths import badges, LEGEND, beside
     strengths = badges(view, cells)
     headers = []
     for spec in shown_schema:
         key, label = spec['key'], spec['label']
         cls = 'col-'+key+(' col-number' if key == 'no' else '')
-        headers.append('<th scope="col" class="'+cls+'" data-column="'+key+'" aria-sort="none"><button type="button" class="column-sort" data-column-sort="'+key+'" aria-label="'+plain(label)+'で並び替え"><span class="column-label">'+plain(label)+'</span></button><button type="button" class="column-filter" data-column-filter="'+key+'" aria-label="'+plain(label)+'で絞り込む" title="'+plain(label)+'で絞り込む"></button></th>')
+        size = ' style="width:160px;min-width:160px"' if key == 'odds' else ''
+        headers.append('<th scope="col"'+size+' class="'+cls+'" data-column="'+key+'" aria-sort="none"><button type="button" class="column-sort" data-column-sort="'+key+'" aria-label="'+plain(label)+'で並び替え"><span class="column-label">'+plain(label)+'</span></button><button type="button" class="column-filter" data-column-filter="'+key+'" aria-label="'+plain(label)+'で絞り込む" title="'+plain(label)+'で絞り込む"></button></th>')
     rows = []
     for horse in sorted(view, key=lambda h: (number(h.get('no')) is None, number(h.get('no')) or 0)):
         no = str(horse.get('no', ''))
@@ -167,7 +169,10 @@ def lineup_html(view):
             tooltip = ('保存済み発走前の独立AI参考3着内モデル値（確率として未校正）'
                        if key == 'research_sabcd' and row.get(key) else
                        str(row.get(key) if row.get(key) is not None else '未取得'))
-            content.append('<td class="'+cls+'" data-label="'+plain(spec['label'])+'" title="'+plain(tooltip)+'">'+_cell(horse, row, key)+(strengths.get(no, '') if key == 'name' else '')+'</td>')
+            body = _cell(horse, row, key)
+            if key == 'odds':
+                body = beside(body, strengths.get(no, ''))
+            content.append('<td class="'+cls+'" data-label="'+plain(spec['label'])+'" title="'+plain(tooltip)+'">'+body+'</td>')
         rows.append('<tr data-row="'+plain(no)+'" data-horse="'+plain(no)+'">'+''.join(content)+'</tr>')
     nar_help = ('<p class="help">NAR前走参考順位は過去走・4角による研究用の全頭参考順位。'
                 '純能力・購入判断は変更しません。回収率改善は未検証です。</p>'
