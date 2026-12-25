@@ -86,10 +86,12 @@ def columns(view):
         _spec("user", "自分の✓", "boolean"),
         _spec("frame", "枠番", "number"), _spec("no", "馬番", "number"),
         _spec("name", "馬名・性齢", "text"), _spec("age", "性齢", "text", table_hidden=True),
-        _spec("jockey", "騎手", "text"), _spec("odds", "単勝", "number"),
-        _spec("popularity", "人気", "rank", table_hidden=True),
+        _spec("jockey", "騎手・複勝率", "text"), _spec("odds", "単勝", "number"),
+        _spec("jockey_place_rate", "騎手複勝率", "number", table_hidden=True),
+        _spec("jockey_sample_size", "騎手対象走数", "number", table_hidden=True),
+        _spec("popularity", "人気", "rank"),
         _spec("research_sabcd", "独立AI/ランク", "grade", options=["S", "A", "B", "C", "D"]),
-        _spec("ability", "純能力指数", "number", rank_key="ability_rank", table_hidden=True),
+        _spec("ability", "純能力指数", "number", rank_key="ability_rank"),
         _spec("ability_rank", "純能力順位", "rank", table_hidden=True),
         _spec("distance", "距離指数", "number", rank_key="distance_rank"),
         _spec("distance_rank", "距離順位", "rank", table_hidden=True),
@@ -129,7 +131,7 @@ def columns(view):
           for key, label in _RUNS),
         _spec("average", "3走平均", "number"),
         _spec("maximum", "★最高指数", "number"),
-        _spec("style", "想定脚質", "text"),
+        _spec("style", "脚質・位置", "text"),
         _spec("corner", "4角想定", "rank"),
         _spec("rest_days", "前走間隔", "number", unit="日"),
     ])
@@ -144,11 +146,12 @@ def columns(view):
         _spec("record_venue_distance", "同競馬場・同距離実績", "text"),
         _spec("materials", "判断材料", "text"),
     ))
-    # Place the current-race AI immediately after the horse identity.
-    ai = next(spec for spec in result if spec["key"] == "research_sabcd")
-    result.remove(ai)
-    result.insert(4, ai)
-    return result
+    # Prefer facts; keep existing fields available, with the AI grade last.
+    first = ("user", "frame", "no", "name", "odds", "popularity", "ability", "jockey")
+    indexed = {spec["key"]: spec for spec in result}
+    return [indexed[k] for k in first] + [
+        spec for spec in result if spec["key"] not in (*first, "research_sabcd")
+    ] + [indexed["research_sabcd"]]
 
 
 def _metric(horse, metrics, key):
@@ -242,11 +245,23 @@ def records(view, *, detail=False):
         unified = _mapping(horse.get("unified_sabcd"))
         display_grade, ai_rank, ai_score = _verified_independent(
             independent, unified, maximum=None if detail else len(view))
+        jockey_audit = _mapping(_mapping(_mapping(horse.get("candidate_evidence")).get("audit")).get("jockey"))
+        jockey_name = _text(facts.get("current_jockey", horse.get("jockey")))
+        previous_jockey = _text(facts.get("previous_jockey"))
+        from .jockey_positive import identity
+        matched_jockey = (bool(jockey_name) and identity(jockey_name) ==
+                          identity(jockey_audit.get("current_jockey_name")))
+        jockey_n = _integer(jockey_audit.get("current_jockey_sample_size"), minimum=0) if matched_jockey else None
+        jockey_rate = _number(jockey_audit.get("current_jockey_place_rate")) if matched_jockey else None
+        if jockey_n is None or jockey_n == 0 or jockey_rate is None or not 0 <= jockey_rate <= 100:
+            jockey_rate = None
         item = dict(
             user=False, frame=_integer(horse.get("frame"), maximum=8),
             no=_integer(horse.get("no")), name=_text(horse.get("name")),
             age=_text(horse.get("age")),
-            jockey=_text(facts.get("current_jockey", horse.get("jockey"))),
+            jockey=jockey_name, previous_jockey=previous_jockey,
+            jockey_place_rate=jockey_rate, jockey_sample_size=jockey_n,
+            jockey_stat_condition=_text(jockey_audit.get("jockey_stat_condition")) if matched_jockey else None,
             odds=odds, popularity=popularity, score=score, rank=rank,
             research_sabcd=display_grade,
             unified_sabcd_rank=_integer(unified.get("rank")) if display_grade else None,
@@ -273,6 +288,7 @@ def records(view, *, detail=False):
             reference_score=_reference_score(horse),
             average=_number(metrics.get("average")), maximum=_number(_mapping(horse.get("condition_index_display")).get("maximum", metrics.get("maximum"))),
             style=_text(metrics.get("style", horse.get("style"))),
+            start_rank=_integer(horse.get("start_rank")),
             corner=_integer(metrics.get("corner", horse.get("corner"))),
             rest_days=_integer(facts.get("rest_days"), minimum=0), training=grade,
             weight=current_weight if current_weight is not None and current_weight > 0 else None,
@@ -306,7 +322,11 @@ def records(view, *, detail=False):
             if horse.get("mode") == "nar":
                 item[key + "_class"], item[key + "_class_source"] = display_class(run)
             else:
-                item[key + "_class"], item[key + "_class_source"] = None, None
+                # Display only explicit saved JRA class tokens; do not infer from indices.
+                evidence = " ".join(str(run.get(k) or "") for k in ("class_raw", "race_name", "class_grade_raw"))
+                match = re.search(r"(新馬|未勝利|[123１２３]勝クラス|オープン|(?<![A-Za-z0-9])(?:G[123ⅠⅡⅢ]|OP|L)(?![A-Za-z0-9]))", evidence)
+                item[key + "_class"] = match.group(0) if match else None
+                item[key + "_class_source"] = None
             item[key + "_finish"] = _past_finish(run.get("finish"))
 
             item[key + "_is_maximum"] = run.get("is_maximum") is True and item[key] is not None
